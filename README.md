@@ -21,7 +21,7 @@ The public hub for **Zany Arcade Company (Z.A.C.)**, Zac's one-person game compa
 
 *Down, Down, Down* is an endless descent through cloud ledges. Pick a Downward Kid, steer, jump, glide and dash, and see how deep you can fall before the storm catches up.
 
-*ZoomZac* is the racing one: pick an animal racer, pick a world, then hold the gas and brake for the corners across five tracks and three laps a race. It is built for young drivers aged 4 to 10, and it has its own Netlify stage.
+*ZoomZac* is the racing one: pick an animal racer, pick a world, then hold the gas and brake for the corners across five tracks, with one to nine laps a race. It is built for young drivers aged 4 to 10, and it has its own Netlify stage.
 
 *ZenZac* is an app, not a game: a practical toolkit for parents and carers of children with ADHD, autism or both. It brings a profile quiz, house rules, breathing tools, routines, a feelings journal and a searchable library of practical guides into one calm place. No adverts, no sign-up, and progress stays on the device.
 
