@@ -1336,6 +1336,27 @@ tbody td .swatch {
 
 .arcade-catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
+/* The third game card would leave an empty cell on a two-column grid, so on
+   desktop it spans the row and puts the artwork beside the copy instead. */
+@media (min-width: 901px) {
+  #games .arcade-catalogue > .hub-game-card:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+  #games .arcade-catalogue > .hub-game-card:last-child .hub-art {
+    height: 100%;
+    min-height: 300px;
+    aspect-ratio: auto;
+  }
+  #games .arcade-catalogue > .hub-game-card:last-child .hub-card-body {
+    justify-content: center;
+    padding: 0.6rem 1.1rem 0.6rem 0.4rem;
+  }
+}
+
 .hub-game-card {
   display: flex;
   flex-direction: column;
@@ -1372,11 +1393,33 @@ tbody td .swatch {
 
 .hub-art {
   position: relative;
-  min-height: 205px;
+  aspect-ratio: 3 / 2;
   overflow: hidden;
   padding: 1.1rem;
   border-radius: 15px;
   isolation: isolate;
+}
+
+.hub-art .art-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A soft wash so the titles stay legible over the artwork. */
+.hub-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 46%);
 }
 
 .hub-art .art-kicker,
@@ -1413,16 +1456,6 @@ tbody td .swatch {
   gap: 4px;
 }
 .art-dots i { width: 12px; height: 12px; border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 50%; }
-.art-hill {
-  position: absolute;
-  z-index: 1;
-  display: block;
-  width: 78%;
-  aspect-ratio: 1.7;
-  border-radius: 50% 50% 0 0;
-}
-.hill-back { right: -18%; bottom: -28%; background: #82cf62; }
-.hill-front { left: -20%; bottom: -42%; background: #5eb54b; }
 .art-flag {
   position: absolute;
   z-index: 2;
@@ -1444,22 +1477,11 @@ tbody td .swatch {
     linear-gradient(180deg, #162540, #070b14);
 }
 .down-art .art-title b { color: #8fdfff; }
-.down-chevrons {
-  position: absolute;
-  right: 1rem;
-  top: 1rem;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  color: #ffda4f;
-  font-family: var(--display);
-  font-size: 1.2rem;
-  line-height: 0.75;
+.down-art::after {
+  background:
+    linear-gradient(180deg, rgba(5, 9, 20, 0.62), rgba(5, 9, 20, 0) 48%),
+    linear-gradient(90deg, rgba(5, 9, 20, 0.5), rgba(5, 9, 20, 0) 48%);
 }
-.down-chevrons i { font-style: normal; opacity: 0.9; }
-.down-chevrons i:nth-child(2) { opacity: 0.55; }
-.down-chevrons i:nth-child(3) { opacity: 0.25; }
 .down-depth {
   position: absolute;
   z-index: 2;
@@ -1484,39 +1506,6 @@ tbody td .swatch {
     linear-gradient(118deg, #ff8a3d 0%, #ffcf4a 56%, #8fdfff 100%);
 }
 .zoom-art .art-title b { color: #17365f; }
-.zoom-lines {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  bottom: 2.6rem;
-  display: grid;
-  gap: 0.5rem;
-}
-.zoom-lines i {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-}
-.zoom-lines i:nth-child(1) { width: 58%; margin-left: 9%; }
-.zoom-lines i:nth-child(2) { width: 74%; margin-left: 4%; }
-.zoom-lines i:nth-child(3) { width: 44%; margin-left: 19%; }
-.zoom-flag {
-  position: absolute;
-  z-index: 2;
-  right: 1.1rem;
-  bottom: 0.9rem;
-  width: 52px;
-  height: 24px;
-  border-radius: 6px;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
-  background-color: #fff;
-  background-image:
-    linear-gradient(45deg, #1c2740 25%, transparent 25%, transparent 75%, #1c2740 75%),
-    linear-gradient(45deg, #1c2740 25%, transparent 25%, transparent 75%, #1c2740 75%);
-  background-size: 12px 12px;
-  background-position: 0 0, 6px 6px;
-}
 
 .app-feature {
   display: grid;
@@ -1530,7 +1519,7 @@ tbody td .swatch {
 
 .studio-app { grid-column: 1 / -1; margin-top: 0.2rem; }
 
-.app-art { height: 100%; min-height: 290px; border-radius: 0; }
+.app-art { height: 100%; min-height: 290px; aspect-ratio: auto; border-radius: 0; }
 
 .app-body {
   display: flex;
@@ -1556,23 +1545,6 @@ tbody td .swatch {
     linear-gradient(150deg, #d9f6ef 0%, #e6e5ff 58%, #fff2d4 100%);
 }
 .zen-art .art-title b { color: #3e7d76; }
-
-.zen-rings {
-  position: absolute;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 1;
-  width: clamp(96px, 12vw, 132px);
-  aspect-ratio: 1;
-}
-.zen-rings i {
-  position: absolute;
-  inset: 0;
-  border: 2px solid rgba(62, 125, 118, 0.28);
-  border-radius: 50%;
-}
-.zen-rings i:nth-child(2) { inset: 17%; border-color: rgba(91, 62, 143, 0.24); }
-.zen-rings i:nth-child(3) { inset: 34%; border-color: rgba(62, 125, 118, 0.34); }
 
 .zen-caption {
   position: absolute;
@@ -1621,7 +1593,7 @@ tbody td .swatch {
   .cta-actions { justify-content: flex-start; }
   .hub-cabinet { margin-top: 0.5rem; }
   .app-feature { grid-template-columns: minmax(0, 1fr); }
-  .app-art { min-height: 215px; }
+  .app-art { height: auto; min-height: 0; aspect-ratio: 3 / 2; }
 }
 
 @media (max-width: 720px) {
