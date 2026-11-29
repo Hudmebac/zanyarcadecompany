@@ -30,6 +30,6 @@ copyFile('index.html');
 copyFile('play.html');
 copyFile('styles.css');
 copyDirectory('src', (file) => file.endsWith('.js'));
-copyDirectory('site', (file) => /\.(html|css|jpe?g|png|webp|svg)$/.test(file));
+copyDirectory('site', (file) => /\.(html|css|jpe?g|png|webp|svg|mp4)$/.test(file));
 
 console.log('Built static arcade site in dist/');

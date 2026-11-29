@@ -908,7 +908,7 @@ test('a full autonomous tower clash resolves', () => {
 
 test('the arcade hub and site pages link to real local targets', () => {
   const root = path.join(__dirname, '..');
-  const pages = ['index.html', 'play.html', 'site/lore.html', 'site/codex.html', 'site/studio.html'];
+  const pages = ['index.html', 'play.html', 'site/lore.html', 'site/codex.html', 'site/studio.html', 'site/books.html'];
   pages.forEach((page) => {
     const file = path.join(root, page);
     const html = fs.readFileSync(file, 'utf8');
