@@ -31,8 +31,28 @@
     <nav class="topnav" aria-label="Site sections">
       <a href="../index.html">Arcade</a>
       <a href="books.html">Books</a>
-      <a href="#chronicle" class="is-current" aria-current="page">Lore</a>
-      <a href="codex.html">Field Guide</a>
+      <details class="nav-lore is-current">
+        <summary aria-label="Lore, by game">Lore</summary>
+        <div class="nav-lore-panel">
+          <div class="nav-lore-group">
+            <p class="nav-lore-head">Elemental Little Wars</p>
+            <a href="#chronicle" aria-current="page">The chronicle</a>
+            <a href="codex.html">The field guide</a>
+          </div>
+          <div class="nav-lore-group">
+            <p class="nav-lore-head">Down, Down, Down</p>
+            <a href="https://downdowndown.netlify.app/" target="_blank" rel="noopener noreferrer">Play the descent ↗</a>
+          </div>
+          <div class="nav-lore-group">
+            <p class="nav-lore-head">ZoomZac</p>
+            <a href="https://zoomzac.netlify.app/" target="_blank" rel="noopener noreferrer">Racers &amp; worlds ↗</a>
+          </div>
+          <div class="nav-lore-group">
+            <p class="nav-lore-head">Emberglow</p>
+            <a href="books.html#universe-guidebook">The universe guidebook</a>
+          </div>
+        </div>
+      </details>
       <a href="studio.html">Studio</a>
     </nav>
     <a class="nav-play" href="../play.html">Play the game →</a>
@@ -44,7 +64,7 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <div class="hero-eyebrow">The Lore of the Six Little Kingdoms</div>
+        <div class="hero-eyebrow">The lore of Elemental Little Wars</div>
         <h1 class="hero-title"><span>Elemental</span><strong>Little Wars</strong></h1>
         <p class="hero-lede">
           Long before anyone kept score, one enormous fire got bored and told itself a story about company.
@@ -453,6 +473,41 @@
     </div>
   </section>
 
+  <!-- ================= LORE ELSEWHERE ================= -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="kicker">Other worlds</div>
+          <h2 class="section-title">Lore across the arcade</h2>
+        </div>
+        <p>Every Zany Arcade game brings its own world. This page keeps the six kingdoms' story; the rest live on their own stages.</p>
+      </div>
+      <div class="world-grid">
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon" aria-hidden="true">⬇️</span><h3>Down, Down, Down</h3><span class="mode-tag">Descent</span></div>
+          <p>An endless fall through cloud ledges, with a cast of Downward Kids to steer, jump, glide and dash.</p>
+          <p><a class="btn btn-quiet" href="https://downdowndown.netlify.app/" target="_blank" rel="noopener noreferrer">Play ↗</a></p>
+        </article>
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon" aria-hidden="true">🏁</span><h3>ZoomZac</h3><span class="mode-tag">Racing</span></div>
+          <p>Eight animal drivers and five worlds, racing one to nine laps for drivers aged four to ten.</p>
+          <p><a class="btn btn-quiet" href="https://zoomzac.netlify.app/" target="_blank" rel="noopener noreferrer">Play ↗</a></p>
+        </article>
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon" aria-hidden="true">🐪</span><h3>Emberglow</h3><span class="mode-tag">Books</span></div>
+          <p>Ralph the camel, the guardians, the Voidling and the Understar — five novels and a universe guidebook.</p>
+          <p><a class="btn btn-quiet" href="books.html#universe-guidebook">Guidebook →</a></p>
+        </article>
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon" aria-hidden="true">✦</span><h3>Elemental Little Wars</h3><span class="mode-tag">This page</span></div>
+          <p>The Splintering, the Core Compact and the six kingdoms — the story behind the game this page belongs to.</p>
+          <p><a class="btn btn-quiet" href="codex.html">Field guide →</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= CTA ================= -->
   <section class="section">
     <div class="wrap">
@@ -474,8 +529,8 @@
       <a href="../index.html">Arcade</a>
       <a href="books.html">Books</a>
       <a href="studio.html">Studio</a>
-      <a href="lore.html">Lore</a>
-      <a href="codex.html">Field Guide</a>
+      <a href="lore.html">Elemental lore</a>
+      <a href="codex.html">Field guide</a>
       <a href="../play.html">Play</a>
     </nav>
   </div>

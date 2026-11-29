@@ -31,8 +31,28 @@
     <nav class="topnav" aria-label="Site sections">
       <a href="../index.html">Arcade</a>
       <a href="books.html">Books</a>
-      <a href="lore.html">Lore</a>
-      <a href="codex.html" class="is-current" aria-current="page">Field Guide</a>
+      <details class="nav-lore is-current">
+        <summary aria-label="Lore, by game">Lore</summary>
+        <div class="nav-lore-panel">
+          <div class="nav-lore-group">
+            <p class="nav-lore-head">Elemental Little Wars</p>
+            <a href="lore.html">The chronicle</a>
+            <a href="codex.html" aria-current="page">The field guide</a>
+          </div>
+          <div class="nav-lore-group">
+            <p class="nav-lore-head">Down, Down, Down</p>
+            <a href="https://downdowndown.netlify.app/" target="_blank" rel="noopener noreferrer">Play the descent ↗</a>
+          </div>
+          <div class="nav-lore-group">
+            <p class="nav-lore-head">ZoomZac</p>
+            <a href="https://zoomzac.netlify.app/" target="_blank" rel="noopener noreferrer">Racers &amp; worlds ↗</a>
+          </div>
+          <div class="nav-lore-group">
+            <p class="nav-lore-head">Emberglow</p>
+            <a href="books.html#universe-guidebook">The universe guidebook</a>
+          </div>
+        </div>
+      </details>
       <a href="studio.html">Studio</a>
     </nav>
     <a class="nav-play" href="../play.html">Play the game →</a>
@@ -42,7 +62,7 @@
 <main id="main">
   <div class="wrap page-head">
     <a class="back-link" href="lore.html">← Back to the lore</a>
-    <div class="kicker" style="margin-top:1rem">Issued by the Pips' Union · Revised after the War of the Long Muddle</div>
+    <div class="kicker" style="margin-top:1rem">Elemental Little Wars · issued by the Pips' Union</div>
     <h1>The Field Guide</h1>
     <p>
       Everything a visiting pal needs before its first Little War: who lives where, what each buddy does,
@@ -292,6 +312,33 @@
         <a class="btn btn-quiet" href="lore.html" style="margin-left:0.6rem">Read the full chronicle</a>
       </p>
     </section>
+
+    <section class="guide-block" id="other-worlds">
+      <h2>Lore across the arcade</h2>
+      <p>This guide is Elemental Little Wars' reference sheet. The studio's other worlds keep their stories on their own stages.</p>
+      <div class="world-grid">
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon" aria-hidden="true">⬇️</span><h3>Down, Down, Down</h3><span class="mode-tag">Descent</span></div>
+          <p>An endless fall through cloud ledges, with a cast of Downward Kids to steer, jump, glide and dash.</p>
+          <p><a class="btn btn-quiet" href="https://downdowndown.netlify.app/" target="_blank" rel="noopener noreferrer">Play ↗</a></p>
+        </article>
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon" aria-hidden="true">🏁</span><h3>ZoomZac</h3><span class="mode-tag">Racing</span></div>
+          <p>Eight animal drivers and five worlds, racing one to nine laps for drivers aged four to ten.</p>
+          <p><a class="btn btn-quiet" href="https://zoomzac.netlify.app/" target="_blank" rel="noopener noreferrer">Play ↗</a></p>
+        </article>
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon" aria-hidden="true">🐪</span><h3>Emberglow</h3><span class="mode-tag">Books</span></div>
+          <p>Ralph the camel, the guardians, the Voidling and the Understar — five novels and a universe guidebook.</p>
+          <p><a class="btn btn-quiet" href="books.html#universe-guidebook">Guidebook →</a></p>
+        </article>
+        <article class="mode-card">
+          <div class="mode-top"><span class="mode-icon" aria-hidden="true">✦</span><h3>Elemental Little Wars</h3><span class="mode-tag">The long version</span></div>
+          <p>The Splintering, the Core Compact and the six kingdoms — the whole chronicle this guide condenses.</p>
+          <p><a class="btn btn-quiet" href="lore.html">Chronicle →</a></p>
+        </article>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -302,8 +349,8 @@
       <a href="../index.html">Arcade</a>
       <a href="books.html">Books</a>
       <a href="studio.html">Studio</a>
-      <a href="lore.html">Lore</a>
-      <a href="codex.html">Field Guide</a>
+      <a href="lore.html">Elemental lore</a>
+      <a href="codex.html">Field guide</a>
       <a href="../play.html">Play</a>
     </nav>
   </div>

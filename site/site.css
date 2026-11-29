@@ -170,6 +170,74 @@ p:last-child { margin-bottom: 0; }
 .nav-play:hover { filter: brightness(1.05); }
 .nav-play:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(169, 50, 18, 0.55); }
 
+/* ---------- Lore menu ---------- */
+
+.nav-lore { position: relative; }
+
+.nav-lore > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 0.5rem 0.7rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.nav-lore > summary::-webkit-details-marker { display: none; }
+.nav-lore > summary::after { content: "▾"; font-size: 0.72em; line-height: 1; }
+.nav-lore > summary:hover,
+.nav-lore[open] > summary { background: rgba(255, 218, 79, 0.4); color: var(--ink); }
+.nav-lore.is-current > summary { color: var(--ink); background: rgba(143, 223, 255, 0.45); }
+
+.nav-lore-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.55rem);
+  z-index: 40;
+  display: grid;
+  gap: 0.9rem;
+  width: max-content;
+  min-width: 16rem;
+  max-width: min(20rem, 84vw);
+  padding: 0.95rem 1rem 1rem;
+  border-radius: 16px;
+  background: #fff;
+  border: 2px solid rgba(74, 57, 36, 0.12);
+  box-shadow: 0 14px 30px rgba(40, 51, 74, 0.2), var(--shadow);
+}
+
+.nav-lore-group { display: grid; gap: 0.1rem; }
+
+.nav-lore-head {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.topnav .nav-lore-group a {
+  font-family: var(--body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  padding: 0.22rem 0.45rem;
+  border-radius: 8px;
+}
+.topnav .nav-lore-group a:hover { background: rgba(255, 218, 79, 0.45); }
+.topnav .nav-lore-group a[aria-current="page"] { background: rgba(143, 223, 255, 0.45); }
+
 /* ---------- Hero ---------- */
 
 .hero { padding: clamp(2rem, 5vw, 4rem) 0 clamp(2.5rem, 6vw, 4.5rem); }
@@ -861,6 +929,14 @@ p:last-child { margin-bottom: 0; }
 .mode-card p { font-size: 0.94rem; color: #3c485f; }
 .mode-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; color: var(--ink-soft); }
 .mode-card li { margin-bottom: 0.25rem; }
+
+.world-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.9rem, 2vw, 1.3rem);
+}
+
+.world-grid .btn { white-space: nowrap; }
 
 /* ---------- Call to arms ---------- */
 
@@ -1838,6 +1914,7 @@ tbody td .swatch {
   body { font-size: 16px; }
   .topnav { display: none; }
   .kingdom-grid,
+  .world-grid,
   .mode-grid,
   .guide-split,
   .buddy-grid,
