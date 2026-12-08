@@ -34,37 +34,97 @@
           <div id="selected-label" class="selected-label">Cinder the Fire buddy</div>
           <div id="selected-kingdom" class="selected-kingdom">🔥 Volcano Forge · A warm caldera with a friendly lava fountain. · spawn gate: Lava Vent</div>
         </div>
-        <div class="tiny-chips"><span>4 battlefields</span><span>no jumping required</span><span>six elemental kingdoms</span><span>shifting maze walls</span><span>tower defence waves</span><span>tower clash routes</span></div>
+        <div class="tiny-chips"><span>12 ways to play</span><span>no jumping required</span><span>six elemental kingdoms</span><span>shifting maze walls</span><span>tower defence waves</span><span>eight party games</span></div>
       </div>
       <div id="buddy-grid" class="buddy-grid"></div>
       <div class="mode-picker">
         <div class="mode-picker-head">
           <div>
             <div class="section-kicker">CHOOSE YOUR BATTLEFIELD</div>
-            <div id="mode-blurb" class="mode-blurb">Simple Lanes · 3–5 straight raised platforms. Fast, readable and classic.</div>
+            <div id="mode-blurb" class="mode-blurb">Simple Lanes · Tap a platform to send pals. Break a gate, then pop the core.</div>
           </div>
-          <span class="mode-count">4 MODES</span>
+          <span class="mode-count">12 MODES</span>
         </div>
         <div class="mode-grid">
           <button type="button" class="mode-card selected" data-action="mode" data-mode="lanes">
             <span class="mode-icon">🛤️</span>
-            <span class="mode-copy"><b>SIMPLE LANES</b><small>3–5 straight platform lanes. Quick, clean, classic gate race.</small></span>
+            <span class="mode-copy"><b>SIMPLE LANES</b><small>Tap a platform to send pals. Break a gate, then pop the core.</small></span>
             <span class="mode-tag">QUICK</span>
           </button>
           <button type="button" class="mode-card" data-action="mode" data-mode="maze">
             <span class="mode-icon">🌀</span>
-            <span class="mode-copy"><b>SHIFTING MAZE</b><small>Random 8×8 to 25×25 mazes. Walls shift every 12–15s and the gold route redraws.</small></span>
+            <span class="mode-copy"><b>SHIFTING MAZE</b><small>A wiggly maze that changes. Follow the gold dots to the rival gate.</small></span>
             <span class="mode-tag">SHIFT</span>
           </button>
           <button type="button" class="mode-card" data-action="mode" data-mode="tower">
             <span class="mode-icon">🏰</span>
-            <span class="mode-copy"><b>TOWER DEFENCE</b><small>Build, then choose Laser, Slow, AOE or Troops. Level up, sell, cover the bends.</small></span>
+            <span class="mode-copy"><b>TOWER DEFENCE</b><small>Build towers on pads. Pop 8 waves of siege pals before they reach your core.</small></span>
             <span class="mode-tag">WAVES</span>
           </button>
           <button type="button" class="mode-card" data-action="mode" data-mode="clash">
             <span class="mode-icon">⚔️</span>
-            <span class="mode-copy"><b>TOWER CLASH</b><small>Seven hubs, two forward rails. Pick north or south, break towers, then the keep.</small></span>
+            <span class="mode-copy"><b>TOWER CLASH</b><small>Pick NORTH or SOUTH. Take towers, then break the rival keep.</small></span>
             <span class="mode-tag">NEW</span>
+          </button>
+          <div class="mode-subhead">PARTY GAMES · SHORT TAP CHALLENGES</div>
+          <button type="button" class="mode-card" data-action="mode" data-mode="match">
+            <span class="mode-icon">🎯</span>
+            <span class="mode-copy"><b>ELEMENT MATCH</b><small>Clear 14 rounds. Tap the element that beats the rival. Lose all three hearts and it ends.</small></span>
+            <span class="mode-tag">QUIZ</span>
+          </button>
+          <button type="button" class="mode-card" data-action="mode" data-mode="rescue">
+            <span class="mode-icon">🛟</span>
+            <span class="mode-copy"><b>BUDDY RESCUE</b><small>Free four buddies. Break the cages and bonk guards before they reach home.</small></span>
+            <span class="mode-tag">RESCUE</span>
+          </button>
+          <button type="button" class="mode-card" data-action="mode" data-mode="tug">
+            <span class="mode-icon">🪢</span>
+            <span class="mode-copy"><b>TUG OF WAR</b><small>Drag the knot home before the rival does. Fall behind at the timer and you lose.</small></span>
+            <span class="mode-tag">PULL</span>
+          </button>
+          <button type="button" class="mode-card" data-action="mode" data-mode="boss">
+            <span class="mode-icon">👹</span>
+            <span class="mode-copy"><b>BOSS PARADE</b><small>Empty the boss HP. Tap the glowing ring, but do not lose all three hearts.</small></span>
+            <span class="mode-tag">BOSS</span>
+          </button>
+          <button type="button" class="mode-card" data-action="mode" data-mode="balloon">
+            <span class="mode-icon">🎈</span>
+            <span class="mode-copy"><b>BALLOON BOUNCE</b><small>Pop 16 of 20 balloons. Miss three and the round ends.</small></span>
+            <span class="mode-tag">POP</span>
+          </button>
+          <button type="button" class="mode-card" data-action="mode" data-mode="bridge">
+            <span class="mode-icon">🌉</span>
+            <span class="mode-copy"><b>BRIDGE BUILDERS</b><small>Lay all eight planks and get three pals across before time runs out.</small></span>
+            <span class="mode-tag">BUILD</span>
+          </button>
+          <button type="button" class="mode-card" data-action="mode" data-mode="gatekeeper">
+            <span class="mode-icon">🚪</span>
+            <span class="mode-copy"><b>GATEKEEPER</b><small>Clear 14 gates. Tap the right gate and keep your three hearts.</small></span>
+            <span class="mode-tag">MATCH</span>
+          </button>
+          <button type="button" class="mode-card" data-action="mode" data-mode="endless">
+            <span class="mode-icon">🎉</span>
+            <span class="mode-copy"><b>ENDLESS PARADE</b><small>Hold three lanes for 1:30. The rival speeds up every 18 seconds; lose your core and the run ends.</small></span>
+            <span class="mode-tag">ENDLESS</span>
+          </button>
+        </div>
+      </div>
+      <div class="difficulty-picker">
+        <div class="difficulty-head">
+          <div>
+            <div class="section-kicker">HOW SPICY IS THE RIVAL?</div>
+            <div id="difficulty-blurb" class="mode-blurb">Playful: the rival sends pals slowly and your spark fills faster. Best for a first go.</div>
+          </div>
+          <span id="difficulty-chip" class="mode-count">🌱 PLAYFUL</span>
+        </div>
+        <div class="difficulty-grid" role="group" aria-label="Rival difficulty">
+          <button type="button" class="difficulty-card selected" data-action="difficulty" data-difficulty="playful" aria-pressed="true">
+            <span class="difficulty-icon">🌱</span>
+            <span class="difficulty-copy"><b>PLAYFUL</b><small>A slow, friendly rival plus extra spark. Great for little hands.</small></span>
+          </button>
+          <button type="button" class="difficulty-card" data-action="difficulty" data-difficulty="brave" aria-pressed="false">
+            <span class="difficulty-icon">🔥</span>
+            <span class="difficulty-copy"><b>BRAVE</b><small>The rival plays at full speed. Pick this for a proper scrap.</small></span>
           </button>
         </div>
       </div>
@@ -76,7 +136,7 @@
         <button class="big-btn" data-action="play">LET'S BOUNCE! <span>→</span></button>
         <button class="soft-btn" data-action="how">HOW TO PLAY</button>
       </div>
-      <p class="start-footnote">No jumping. No empires. Pick simple lanes, a shifting maze, a tower bastion or a tower clash, then send elemental pals to pop the rival core — or take their towers.</p>
+      <p class="start-footnote">No jumping. No empires. Pick a battlefield or a short party game, then bounce, build, rescue, pop and pull your way to a win.</p>
     </div>
   </section>
 
@@ -86,19 +146,19 @@
         <div class="fort-title"><span class="fort-pip">YOU</span><b id="player-name">Cinder · Fire</b></div>
         <div id="player-kingdom" class="fort-realm">🔥 Volcano Forge</div>
         <div class="fort-bar"><i id="player-base-fill"></i></div>
-        <small id="player-base-number">360 / 360</small>
+        <small id="player-base-number">900 / 900</small>
       </div>
       <div class="match-center">
         <div id="match-time" class="match-time">0:00</div>
         <div id="matchup-chip" class="matchup-chip">🔥 Fire vs 💧 Water · EVEN</div>
         <div id="kingdom-chip" class="kingdom-chip">Volcano Forge ↔ Sapphire Lake</div>
-        <div class="match-chips"><span id="mode-chip" class="mode-chip">SIMPLE LANES</span><span id="objective-chip" class="objective-chip">GOAL: GATE → CORE</span><span id="phase-chip" class="phase-chip">Final Bounce in 2:45</span><span id="event-chip" class="event-chip">Event in 26s</span></div>
+        <div class="match-chips"><span id="mode-chip" class="mode-chip">SIMPLE LANES</span><span id="objective-chip" class="objective-chip">GOAL: BREAK A GATE</span><span id="phase-chip" class="phase-chip">Final Bounce in 2:45</span><span id="event-chip" class="event-chip">Event in 26s</span></div>
       </div>
       <div class="fort-card enemy-fort">
         <div class="fort-title"><b id="enemy-name">Rival · Water</b><span class="fort-pip">RIVAL</span></div>
         <div id="enemy-kingdom" class="fort-realm">💧 Sapphire Lake</div>
         <div class="fort-bar"><i id="enemy-base-fill"></i></div>
-        <small id="enemy-base-number">360 / 360</small>
+        <small id="enemy-base-number">900 / 900</small>
       </div>
       <button class="round-pause" data-action="pause" type="button" aria-label="Open game menu">☰</button>
     </header>
@@ -144,6 +204,7 @@
 </div>
 
 <script src="src/lw-core.js"></script>
+<script src="src/lw-party.js"></script>
 <script src="src/audio.js"></script>
 <script src="src/lw-render.js"></script>
 <script src="src/lw-app.js"></script>

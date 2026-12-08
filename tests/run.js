@@ -2,7 +2,9 @@
 /* ELEMENTAL LITTLE WARS - headless simulation tests. */
 global.ZAC = {};
 require('../src/lw-core.js');
+require('../src/lw-party.js');
 const LW = global.ZAC.LW;
+const LWParty = global.ZAC.LWParty;
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -904,6 +906,169 @@ test('a full autonomous tower clash resolves', () => {
   assert(state.result, 'tower clash should finish within 300 simulated seconds');
   assert(['player', 'enemy'].includes(state.result.winner));
   assert.strictEqual(state.result.mode, 'clash');
+});
+
+test('all eight party modes create, tick and report a clear goal', () => {
+  LWParty.PARTY_KINDS.forEach((kind) => {
+    const state = LW.createMatch({ mode: kind, player: 'fire', enemy: 'water', seed: 3 });
+    assert(state && state.party, kind + ' should create a party state');
+    assert.strictEqual(state.party.kind, kind);
+    const info = LWParty.info(state);
+    assert(info.goal && info.hint && info.panelTitle, kind + ' should expose HUD guidance');
+    assert(/WIN/.test(info.detail) && /LOSE/.test(info.detail), kind + ' should state a win and a loss condition');
+    step(state, 0.2);
+  });
+  const endless = LW.createMatch({ mode: 'endless', player: 'earth', seed: 4 });
+  assert.strictEqual(endless.mode, 'endless');
+  assert(endless.endless && endless.laneCount === 3, 'endless parade should use three lanes');
+});
+
+test('element match rewards the counter-element and clears its rounds', () => {
+  const state = LW.createMatch({ mode: 'match', player: 'fire', seed: 5 });
+  let guard = 0;
+  while (!state.result && guard < 80) {
+    if (state.party.nextIn > 0) { step(state, 0.7); guard++; continue; }
+    LWParty.choice(state, state.party.correct);
+    step(state, 0.7);
+    guard++;
+  }
+  assert(state.result, 'element match should finish');
+  assert.strictEqual(state.result.winner, 'player');
+  assert(state.party.score > 0);
+});
+
+test('buddy rescue frees all four cages', () => {
+  const state = LW.createMatch({ mode: 'rescue', player: 'water', seed: 6 });
+  state.party.cages.forEach((cage) => {
+    while (!cage.freed) LWParty.tap(state, { kind: 'cage', id: cage.id });
+  });
+  assert.strictEqual(state.party.freed, 4);
+  assert(state.result && state.result.winner === 'player');
+});
+
+test('tug of war can be pulled all the way home', () => {
+  const state = LW.createMatch({ mode: 'tug', difficulty: 'brave', player: 'earth', seed: 7 });
+  let guard = 0;
+  while (!state.result && guard < 600) {
+    LWParty.choice(state, 'pull');
+    LW.update(state, 0.2);
+    guard++;
+  }
+  assert(state.result && state.result.winner === 'player');
+  assert(state.party.position >= 1);
+});
+
+test('boss parade takes hits on the glowing weak spot', () => {
+  const state = LW.createMatch({ mode: 'boss', player: 'air', seed: 8 });
+  let guard = 0;
+  while (!state.result && guard < 40) {
+    LWParty.tap(state, { kind: 'boss' });
+    LW.update(state, 0.2);
+    guard++;
+  }
+  assert(state.result && state.result.winner === 'player');
+  assert(state.party.hits >= state.party.bossMax);
+});
+
+test('balloon bounce can pop the whole parade', () => {
+  const state = LW.createMatch({ mode: 'balloon', player: 'light', seed: 9 });
+  let guard = 0;
+  while (!state.result && guard < 40) {
+    step(state, 1);
+    state.party.balloons.slice().forEach((b) => LWParty.tap(state, { kind: 'balloon', id: b.id }));
+    guard++;
+  }
+  assert(state.result && state.result.winner === 'player');
+  assert.strictEqual(state.party.popped, state.party.total);
+});
+
+test('bridge builders completes the bridge and crosses three pals', () => {
+  const state = LW.createMatch({ mode: 'bridge', player: 'dark', seed: 10 });
+  for (let i = 0; i < 8; i++) LWParty.tap(state, { kind: 'plank', id: i });
+  assert(state.party.crossing, 'eight planks should start the crossing');
+  step(state, 7);
+  assert(state.result && state.result.winner === 'player');
+  assert.strictEqual(state.party.crossed, 3);
+});
+
+test('gatekeeper opens the gate whose element beats the rival', () => {
+  const state = LW.createMatch({ mode: 'gatekeeper', player: 'earth', seed: 11 });
+  let guard = 0;
+  while (!state.result && guard < 80) {
+    if (state.party.nextIn > 0) { step(state, 0.8); guard++; continue; }
+    const right = state.party.gates.filter((gate) => gate.lock === state.party.correct)[0];
+    LWParty.choice(state, right.id);
+    step(state, 0.8);
+    guard++;
+  }
+  assert(state.result && state.result.winner === 'player');
+});
+
+test('every party mode has a real loss condition', () => {
+  const base = (kind) => LW.createMatch({ mode: kind, difficulty: 'brave', player: 'fire', enemy: 'water', seed: 21 });
+
+  const match = base('match');
+  match.base.player = 1;
+  LWParty.choice(match, match.party.answers.filter((id) => id !== match.party.correct)[0]);
+  assert(match.result && match.result.winner === 'enemy', 'a wrong element can end Element Match');
+
+  const rescue = base('rescue');
+  rescue.base.player = 1;
+  rescue.party.guards.push({ id: 999, x: 0.061, y: 0.5, hp: 2, max: 2, type: 'pip', element: 'water', speed: 0.045, hit: 0 });
+  LW.update(rescue, 0.05);
+  assert(rescue.result && rescue.result.winner === 'enemy', 'a guard reaching home can end Buddy Rescue');
+
+  const tug = base('tug');
+  tug.party.position = -1.02;
+  LW.update(tug, 0.05);
+  assert(tug.result && tug.result.winner === 'enemy', 'the rival can win Tug of War');
+
+  const boss = base('boss');
+  boss.base.player = 1;
+  boss.party.attackTimer = 0.01;
+  LW.update(boss, 0.05);
+  assert(boss.result && boss.result.winner === 'enemy', 'a boss stomp can end Boss Parade');
+
+  const balloon = base('balloon');
+  balloon.base.player = 1;
+  balloon.party.balloons.push({ id: 999, x: 0.5, y: 1.07, speed: 0, sway: 0, element: 'water', type: 'pip' });
+  LW.update(balloon, 0.05);
+  assert(balloon.result && balloon.result.winner === 'enemy', 'a missed balloon can end Balloon Bounce');
+
+  const bridge = base('bridge');
+  bridge.party.timeLeft = 0.01;
+  LW.update(bridge, 0.05);
+  assert(bridge.result && bridge.result.winner === 'enemy', 'the bridge timer can run out');
+
+  const gate = base('gatekeeper');
+  gate.base.player = 1;
+  const wrongGate = gate.party.gates.filter((g) => g.lock !== gate.party.correct)[0];
+  LWParty.choice(gate, wrongGate.id);
+  assert(gate.result && gate.result.winner === 'enemy', 'a wrong gate can end Gatekeeper');
+
+  const endless = base('endless');
+  endless.base.player = 0;
+  LW.update(endless, 0.05);
+  assert(endless.result && endless.result.winner === 'enemy', 'the core falling ends Endless Parade');
+});
+
+test('endless parade wins at 1:30 and loses when the core falls', () => {
+  const state = LW.createMatch({ mode: 'endless', difficulty: 'playful', player: 'dark', seed: 12 });
+  state.base.player = 9999;
+  state.baseMax.player = 9999;
+  step(state, 40);
+  assert(!state.result, 'endless parade should still be running at 0:40');
+  assert(state.endless.wave >= 2, 'endless parade escalates its waves');
+  assert(state.endless.score > 0, 'endless parade scores survival time');
+  step(state, 51);
+  assert(state.result, 'endless parade should finish at 1:30');
+  assert.strictEqual(state.result.winner, 'player');
+  assert.strictEqual(state.result.mode, 'endless');
+
+  const lost = LW.createMatch({ mode: 'endless', difficulty: 'playful', player: 'dark', seed: 13 });
+  lost.base.player = 0;
+  LW.update(lost, 0.05);
+  assert(lost.result && lost.result.winner === 'enemy', 'endless parade loses when the core falls');
 });
 
 test('the arcade hub and site pages link to real local targets', () => {

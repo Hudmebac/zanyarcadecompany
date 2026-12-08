@@ -70,6 +70,37 @@
   };
 
   // Lanes are a vertical scale, so hub pals can sit between lanes on a strand.
+  // Party modes use their own full-field layout between the HUD panels, so a
+  // title, a prompt or a big boss never hides under the top or bottom HUD.
+  Arena.prototype.partyField = function () {
+    var topHud = document.querySelector('.top-hud');
+    var bottomHud = document.querySelector('.bottom-hud');
+    var top = topHud && topHud.getBoundingClientRect().height > 0 ? topHud.getBoundingClientRect().height + 12 : 118;
+    var bottom = bottomHud && bottomHud.getBoundingClientRect().height > 0 ? this.h - bottomHud.getBoundingClientRect().height - 8 : this.h - 150;
+    if (bottom - top < 150) { top = this.h * 0.2; bottom = this.h * 0.72; }
+    return { x0: this.w * 0.07, x1: this.w * 0.93, y0: top, y1: bottom };
+  };
+
+  Arena.prototype.partyPoint = function (x, y) {
+    var f = this.partyField();
+    return { x: f.x0 + x * (f.x1 - f.x0), y: f.y0 + y * (f.y1 - f.y0) };
+  };
+
+  Arena.prototype.partyHitAt = function (clientX, clientY) {
+    if (!this.state || !this.state.party || !ZAC.LWParty) return null;
+    var rect = this.canvas.getBoundingClientRect();
+    var x = clientX - rect.left, y = clientY - rect.top;
+    var targets = ZAC.LWParty.targets(this.state);
+    var best = null, bestDist = Infinity;
+    for (var i = 0; i < targets.length; i++) {
+      var t = targets[i];
+      var p = this.partyPoint(t.x, t.y);
+      var d = Math.hypot(x - p.x, y - p.y);
+      if (d <= (t.r || 46) && d < bestDist) { best = t; bestDist = d; }
+    }
+    return best;
+  };
+
   Arena.prototype.laneYAt = function (lane) {
     var count = this.laneYs.length;
     if (!count) return this.baseY || 0;
@@ -148,6 +179,11 @@
     ctx.clearRect(0, 0, this.w, this.h);
     this.drawSky();
     this.drawScenery();
+    if (this.state && this.state.party && ZAC.LWParty) {
+      ZAC.LWParty.draw(this, this.state);
+      this.drawVignette();
+      return;
+    }
     if (this.state && this.state.mode === 'tower') {
       this.drawTowerField();
       this.drawTowerUnits();

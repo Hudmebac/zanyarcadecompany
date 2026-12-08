@@ -226,7 +226,7 @@ function browserTest() {
       out.clashRoutes = document.querySelectorAll('.clash-route-btn').length;
       out.clashTowerCount = clashGame ? clashGame.clash.towers.length : 0;
       out.clashChip = document.getElementById('mode-chip').textContent;
-      out.clashNext = !!(/GOAL: BREAK THE RIVAL KEEP/.test(document.getElementById('objective-chip').textContent) && /NORTH/.test(document.querySelector('.clash-route-btn[data-route="north"]').textContent) && /SOUTH/.test(document.querySelector('.clash-route-btn[data-route="south"]').textContent));
+      out.clashNext = !!(/GOAL: TAKE A TOWER/.test(document.getElementById('objective-chip').textContent) && /NORTH/.test(document.querySelector('.clash-route-btn[data-route="north"]').textContent) && /SOUTH/.test(document.querySelector('.clash-route-btn[data-route="south"]').textContent));
       out.clashRecommended = !!document.querySelector('.clash-route-btn.selected');
       if (clashGame) {
         const northBtn = document.querySelector('.clash-route-btn[data-route="north"]');
@@ -311,13 +311,26 @@ function browserTest() {
         out.clashKeepSend = !!(clashGame.units.filter((u) => u.side === 'player').length > beforeKeep && clashGame.units.some((u) => u.side === 'player' && u.route === 'north' && u.targetHub === 6));
       }
 
+      // Party mode: the new Element Match mode uses one-tap answer cards.
+      ZAC.LWApp.setMode('match');
+      ZAC.LWApp.startMatch();
+      await sleep(320);
+      const partyGame = ZAC.LWApp.getMatch();
+      out.partyMode = !!(partyGame && partyGame.party && partyGame.party.kind === 'match');
+      out.partyButtons = document.querySelectorAll('.party-choice').length;
+      out.partyGoal = /CLEAR 14 ROUNDS/.test(document.getElementById('objective-chip').textContent || '');
+      const rightParty = document.querySelector('.party-choice[data-id="' + (partyGame && partyGame.party.correct) + '"]');
+      if (rightParty) rightParty.click();
+      await sleep(220);
+      out.partyScore = !!(partyGame && partyGame.party.score > 0);
+
       out.ok = !!(out.boot && out.title === 'Elemental Little Wars' && out.buddies === 6 &&
         out.buddyKingdoms === 6 && /Volcano Forge/.test(out.selectedKingdom) && /No jumping/.test(out.startFootnote) &&
         out.playerKingdom.includes(game.kingdoms.player.name) && out.enemyKingdom.includes(game.kingdoms.enemy.name) &&
         out.kingdomChip.includes(game.kingdoms.player.name) && out.kingdomChip.includes(game.kingdoms.enemy.name) &&
         out.startVisible && out.playButton && out.game && out.gameVisible && out.startHidden &&
         out.pals === 3 && out.lanes >= 3 && out.lanes <= 5 && out.laneCount === out.lanes &&
-        out.gateBars === out.lanes && out.readyIndicator && out.coreText.includes('/ 360') &&
+        out.gateBars === out.lanes && out.readyIndicator && out.coreText.includes('/ 900') &&
         out.canvas && out.canvas[0] > 0 && out.litSamples > 10 &&
         out.laneButton && out.unitsAfterSpawn === 1 && out.energyAfterSpawn < out.initialEnergy &&
         out.spawnCooling && /READY IN/.test(out.coolingIndicator) && out.zapsWhileCooling === 0 &&
@@ -325,16 +338,17 @@ function browserTest() {
         out.eventVisible && out.eventCards === 2 && out.eventClosed && out.resumed &&
         out.resultVisible && out.resultTitle &&
         out.fiveLane && out.fiveLaneButtons === 5 && out.fiveGateBars === 5 && out.fiveLaneSpawn === 1 && out.fiveHudFits &&
-        out.modeButtons === 4 && out.mazeMode && out.mazeUi && /MAZE/.test(out.mazeChip) &&
+        out.modeButtons === 12 && out.mazeMode && out.mazeUi && /MAZE/.test(out.mazeChip) &&
         out.mazePath && out.mazeSpawn && out.mazeShift && out.mazeStillConnected &&
         out.coachShown && out.objectiveChip && out.mazeMapShown &&
         out.towerMode && out.towerPads === 12 && out.towerRanges === 12 && /TOWER DEFENCE/.test(out.towerChip) &&
-        out.towerBuilt && out.towerEnergy < 12 && out.towerSecondTapLevel === 2 && out.towerChoices === 5 && out.towerModule === 'laser' && /NEXT W/.test(out.towerPreview || '') &&
+        out.towerBuilt && out.towerEnergy < 16 && out.towerSecondTapLevel === 2 && out.towerChoices === 5 && out.towerModule === 'laser' && /NEXT W/.test(out.towerPreview || '') &&
         out.towerWaveButton && out.towerEarlyBonus && out.towerWaveActive &&
         out.towerEnemies > 0 && out.towerShots > 0 && out.towerHud &&
         out.clashMode && out.clashRoutes === 2 && out.clashTowerCount === 7 &&
         /TOWER CLASH/.test(out.clashChip) && out.clashNext && out.clashRecommended && out.clashSpawn && out.clashUnitsDrawable && out.clashPixels && out.clashCanvasHub && out.clashCanvasSend && out.clashMoves && out.clashCapture && out.clashInstant &&
-        out.clashChoices && out.clashRouteDone && out.clashForward && out.clashNextClick && out.clashKeepStep && out.clashKeepSend);
+        out.clashChoices && out.clashRouteDone && out.clashForward && out.clashNextClick && out.clashKeepStep && out.clashKeepSend &&
+        out.partyMode && out.partyButtons === 3 && out.partyGoal && out.partyScore);
       if (!out.ok) out.reason = 'One or more browser assertions failed.';
       return out;
     } catch (e) {

@@ -21,6 +21,23 @@
   var TOWER_CORE_MAX = 360;
   var SPAWN_MAX = 1.35;
   var FINAL_BOUNCE_AT = 165;
+  // Two rival speeds. The game opens on Playful; a match without a difficulty
+  // keeps the classic balance so tools and tests behave exactly as before.
+  var DIFFICULTIES = {
+    playful: {
+      id: 'playful', name: 'Playful',
+      rivalIncome: 0.5, rivalGap: 1.7, playerIncome: 1.45,
+      openingSpark: 3, rivalDelay: 3.5, rivalDamage: 0.75,
+      // Siege pals are softer too, so Tower Defence is friendly on a first go.
+      enemyHp: 0.82, leakDamage: 0.7
+    },
+    brave: {
+      id: 'brave', name: 'Brave',
+      rivalIncome: 1, rivalGap: 1, playerIncome: 1,
+      openingSpark: 0, rivalDelay: 0, rivalDamage: 1,
+      enemyHp: 1, leakDamage: 1
+    }
+  };
   var GATE_X = { player: 0.155, enemy: 0.845 };
   var CORE_X = { player: 0.105, enemy: 0.895 };
 
@@ -154,6 +171,37 @@
     if (count === 5) return ['Far Left', 'Left', 'Middle', 'Right', 'Far Right'];
     if (count === 4) return ['Far Left', 'Mid Left', 'Mid Right', 'Far Right'];
     return LANES.slice();
+  }
+
+  function difficultyFor(id) { return DIFFICULTIES[id] || DIFFICULTIES.brave; }
+
+  // Rival income and pacing, plus how quickly the player's spark fills. Recalled
+  // from the starting rates so switching mid-match never compounds the numbers.
+  function setDifficulty(state, id) {
+    if (!state) return state;
+    if (!state.baseRates) state.baseRates = { playerRate: state.playerRate, aiRate: state.aiRate };
+    var diff = difficultyFor(id);
+    state.difficulty = diff.id;
+    state.aiGap = diff.rivalGap;
+    state.playerRate = state.baseRates.playerRate * diff.playerIncome;
+    state.aiRate = state.baseRates.aiRate * diff.rivalIncome;
+    state.rivalDamage = diff.rivalDamage;
+    state.enemyHp = diff.enemyHp;
+    state.leakDamage = diff.leakDamage;
+    return state;
+  }
+
+  function applyDifficulty(state, opts) {
+    opts = opts || {};
+    var diff = difficultyFor(opts.difficulty);
+    setDifficulty(state, diff.id);
+    state.aiEnergy = Math.max(0, Math.round(state.aiEnergy * diff.rivalIncome));
+    state.energy = Math.min(state.maxEnergy, state.energy + diff.openingSpark);
+    state.aiTimer += diff.rivalDelay;
+    if (diff.id === 'playful') {
+      addFeed(state, 'Playful rivals: they send pals slowly and your spark fills faster. Change it any time from the ☰ menu.');
+    }
+    return state;
   }
 
   function createGates(count) {
@@ -441,6 +489,8 @@
       stats: { spawned: 0, kills: 0, abilities: 0, events: 0, gates: 0, shifts: 0 },
       nextId: 1, selectedType: 'pip'
     };
+    applyDifficulty(state, opts);
+    state.eliteTimer *= state.aiGap;
     refreshMazeDistances(state);
     addFeed(state, playerKingdom.name + ' vs ' + enemyKingdom.name + ' in a ' + maze.cols + '×' + maze.rows + ' shifting maze. Tap the maze to send a pal — walls move every ~' + Math.round(maze.shiftEvery) + 's.');
     return state;
@@ -544,6 +594,7 @@
         streak: 0, bestStreak: 0, waveLeaks: 0, perfectWaves: 0, earlySpark: 0, sold: 0
       }
     };
+    applyDifficulty(state, opts);
     addFeed(state, 'TOWER DEFENCE: 12 pads, 14 starting spark. Every siege pal you pop pays spark back — build, level up, specialise, hold ' + TOWER_TOTAL_WAVES + ' waves.');
     return state;
   }
@@ -782,7 +833,7 @@
     if (!stats) return null;
     var t = state.tower;
     var scale = 1 + (t.wave - 1) * 0.26;
-    var hp = Math.round(stats.hp * scale * archetype.hp);
+    var hp = Math.round(stats.hp * scale * archetype.hp * (state.enemyHp || 1));
     var unit = {
       id: state.nextId++, side: 'enemy', lane: 0, type: type,
       kind: kind, archetype: archetype,
@@ -948,7 +999,7 @@
         unit.pathIndex++;
       }
       if (unit.pathIndex >= path.length - 1) {
-        var leak = Math.round((10 + t.wave * 3) * (unit.leakScale || 1));
+        var leak = Math.round((10 + t.wave * 3) * (unit.leakScale || 1) * (state.leakDamage || 1));
         state.base.player = Math.max(0, state.base.player - leak);
         t.leaks++;
         state.stats.leaks++;
@@ -1234,6 +1285,7 @@
         masterWarned: { player: false, enemy: false }
       }
     };
+    applyDifficulty(state, opts);
     addFeed(state, 'TOWER CLASH: pick NORTH or SOUTH. Both rails meet at the Master; break a tower to take it, and the Master opens the keep.');
     return state;
   }
@@ -1757,7 +1809,7 @@
       var type = chooseAiType(state);
       var choice = chooseClashTarget(state);
       var ai = spawnClashUnit(state, 'enemy', choice.id, type, { route: choice.route });
-      state.aiTimer = ai.ok ? (2.0 + state.rng.range(0, 1.1)) : 0.6;
+      state.aiTimer = ai.ok ? (2.0 + state.rng.range(0, 1.1)) * (state.aiGap || 1) : 0.6;
     }
     updateClashTowers(state, dt);
     updateClashUnits(state, dt);
@@ -1816,6 +1868,17 @@
 
   function createMatch(opts) {
     opts = opts || {};
+    // The party modes live in their own module so the classic battlefields keep
+    // their exact balance and tests. Endless Parade is a lanes match underneath.
+    if (ZAC.LWParty) {
+      if (opts.mode === 'endless') {
+        var laneOpts = {};
+        for (var partyKey in opts) laneOpts[partyKey] = opts[partyKey];
+        laneOpts.mode = 'lanes';
+        return ZAC.LWParty.makeEndless(createMatch(laneOpts), opts);
+      }
+      if (ZAC.LWParty.isMode(opts.mode)) return ZAC.LWParty.create(opts.mode, opts);
+    }
     if (opts.mode === 'clash') return createClashMatch(opts);
     if (opts.mode === 'tower') return createTowerMatch(opts);
     if (opts.mode === 'maze') return createMazeMatch(opts);
@@ -1853,6 +1916,7 @@
       stats: { spawned: 0, kills: 0, abilities: 0, events: 0, gates: 0 },
       nextId: 1, selectedType: 'pip'
     };
+    applyDifficulty(state, opts);
     addFeed(state, playerKingdom.name + ' marches on ' + enemyKingdom.name + '! ' + laneCount + ' platform lanes. Crack a gate, then pop the core!');
     return state;
   }
@@ -2003,6 +2067,7 @@
     var targetSide = attackerSide === 'player' ? 'enemy' : 'player';
     var gate = state.gates[targetSide] && state.gates[targetSide][lane];
     if (!gate || gate.hp <= 0) return false;
+    if (attackerSide === 'enemy') amount = Math.max(1, Math.round(amount * (state.rivalDamage || 1)));
     gate.hp = Math.max(0, gate.hp - amount);
     addEffect(state, 'gateHit', {
       lane: lane, side: targetSide, color: sourceColor || ELEMENTS[attackerSide === 'player' ? state.playerElement : state.enemyElement].light,
@@ -2029,6 +2094,7 @@
     var targetSide = attackerSide === 'player' ? 'enemy' : 'player';
     var defenderElement = targetSide === 'player' ? state.playerElement : state.enemyElement;
     amount = Math.max(1, Math.round(amount * (state.finalBounce ? 1.35 : 1)));
+    if (attackerSide === 'enemy') amount = Math.max(1, Math.round(amount * (state.rivalDamage || 1)));
     state.base[targetSide] = Math.max(0, state.base[targetSide] - amount);
     addEffect(state, 'baseHit', {
       side: targetSide, lane: lane, color: sourceColor || ELEMENTS[defenderElement].light,
@@ -2703,7 +2769,7 @@
     if (state.aiTimer <= 0) {
       var type = chooseAiType(state);
       var ai = spawnFor(state, 'enemy', 0, type, {});
-      state.aiTimer = ai.ok ? (3.2 + state.rng.range(0, 1.3)) : 0.7;
+      state.aiTimer = ai.ok ? (3.2 + state.rng.range(0, 1.3)) * (state.aiGap || 1) : 0.7;
     }
     state.eliteTimer -= dt;
     if (state.eliteTimer <= 0) {
@@ -2716,7 +2782,7 @@
         addFeed(state, 'RIVAL RAIDER! An armoured Chonk is charging the maze. Focus it down!');
         addEffect(state, 'banner', { text: 'RIVAL RAIDER!', color: '#FFB0A0', life: 1.5 });
       }
-      state.eliteTimer = 26 + state.rng.range(0, 8);
+      state.eliteTimer = (26 + state.rng.range(0, 8)) * (state.aiGap || 1);
     }
     state.wildTimer -= dt;
     if (state.wildTimer <= 0) triggerWildSpawn(state);
@@ -2759,6 +2825,12 @@
     state.aiEnergy = Math.min(state.maxEnergy, state.aiEnergy + aiIncome * dt);
     updateBuffs(state, dt);
 
+    if (state.party && ZAC.LWParty) return ZAC.LWParty.update(state, dt);
+    if (state.mode === 'endless' && ZAC.LWParty) {
+      ZAC.LWParty.tickEndless(state, dt);
+      if (state.result) return state;
+    }
+
     if (!state.finalBounce && state.elapsed >= state.finalBounceAt) triggerFinalBounce(state);
     if (state.mode === 'clash') return updateClashMode(state, dt);
     if (state.mode === 'tower') return updateTowerMode(state, dt);
@@ -2769,7 +2841,7 @@
       var type = chooseAiType(state);
       var lane = chooseAiLane(state);
       var ai = spawnFor(state, 'enemy', lane, type, {});
-      state.aiTimer = ai.ok ? (3.2 + state.rng.range(0, 1.3)) : 0.7;
+      state.aiTimer = ai.ok ? (3.2 + state.rng.range(0, 1.3)) * (state.aiGap || 1) : 0.7;
     }
 
     state.wildTimer -= dt;
@@ -2803,6 +2875,9 @@
   LW.CORE_MAX = CORE_MAX;
   LW.TOWER_CORE_MAX = TOWER_CORE_MAX;
   LW.GATE_MAX = GATE_MAX;
+  LW.DIFFICULTIES = DIFFICULTIES;
+  LW.difficultyFor = difficultyFor;
+  LW.setDifficulty = setDifficulty;
   LW.SPAWN_MAX = SPAWN_MAX;
   LW.FINAL_BOUNCE_AT = FINAL_BOUNCE_AT;
   LW.MAZE_MIN_SIZE = MAZE_MIN_SIZE;

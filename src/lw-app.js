@@ -2,12 +2,17 @@
 (function (global) {
   'use strict';
   var ZAC = (global.ZAC = global.ZAC || {});
-  var LW = ZAC.LW, Audio = ZAC.Audio;
+  var LW = ZAC.LW, Audio = ZAC.Audio, LWParty = ZAC.LWParty;
   var App = (ZAC.LWApp = {});
   var el = function (id) { return document.getElementById(id); };
 
   var selectedElement = 'fire';
   var selectedMode = 'lanes';
+  var selectedDifficulty = 'playful';
+  try {
+    var savedDifficulty = global.localStorage && global.localStorage.getItem('lw.difficulty');
+    if (savedDifficulty && LW.DIFFICULTIES && LW.DIFFICULTIES[savedDifficulty]) selectedDifficulty = savedDifficulty;
+  } catch (e) { /* private browsing hides storage */ }
   var selectedType = 'pip';
   var selectedLane = 1;
   var selectedClashRoute = 'north';
@@ -20,12 +25,18 @@
   var muted = false;
   var lastFrame = 0;
   var hudClock = 0;
+  var lastHudSync = 0;
   var lastFeedSig = '';
   var lastAbilitySig = '';
   var lastUpgradeSig = '';
   var lastSpawnReady = null;
   var lastDeniedAt = 0;
   var coachSeen = {};
+  var gateWatch = { rival: 0, own: 0 };
+  var towerWatch = { cleared: 0, leaks: 0 };
+  var clashWatch = { towers: 0, master: 'neutral' };
+  var mazeWatch = { shifts: 0 };
+  var lastPartyButtons = '';
   var lastObjective = '';
 
   function esc(s) {
@@ -34,6 +45,14 @@
     });
   }
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+  // The hint line and toasts sit above the bottom HUD, which wraps differently on
+  // phones, so keep one measured height in a variable instead of guessing.
+  function syncHudHeight() {
+    var hud = document.querySelector('.bottom-hud');
+    if (!hud || !document.documentElement) return;
+    var h = Math.round(hud.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--hud-h', h + 'px');
+  }
   function fmtTime(sec) {
     sec = Math.max(0, Math.round(sec || 0));
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
@@ -100,14 +119,48 @@
     });
     var blurb = el('mode-blurb');
     if (blurb) {
-      blurb.textContent = selectedMode === 'maze'
-        ? 'Shifting Maze · random 8×8 to 25×25 labyrinth. Every 12–15s the shift cuts your live route and opens new corridors; gold trail marks the way.'
-        : selectedMode === 'tower'
-          ? 'Tower Defence · 12 pads, 12 starting spark. Kills pay and build a bounty streak; leaks reset it. Upgrade or sell to reposition, and hold 8 waves.'
-          : selectedMode === 'clash'
-            ? 'Tower Clash · pick NORTH or SOUTH. Both rails meet at the Master; break a tower to take it and push the keep.'
-            : 'Simple Lanes · 3–5 straight raised platforms. Fast, readable and classic.';
+      var blurbs = {
+        lanes: 'Simple Lanes · Tap a platform to send pals. Break a gate, then pop the core.',
+        maze: 'Shifting Maze · A wiggly labyrinth that changes every 12–15s. Follow the gold dots to the rival gate.',
+        tower: 'Tower Defence · Build towers on 12 pads, then pop 8 waves of siege pals. Kills give spark for more towers.',
+        clash: 'Tower Clash · Pick NORTH or SOUTH. Break towers to take them, then break the rival keep.',
+        match: 'Element Match · Clear 14 rounds by tapping the element that beats the rival. Three hearts.',
+        rescue: 'Buddy Rescue · Free four buddies. Break the cages and bonk guards before they reach home.',
+        tug: 'Tug of War · Drag the knot home before the rival does. Fall behind and you lose.',
+        boss: 'Boss Parade · Empty the boss HP. Tap the glowing ring before it stomps your hearts away.',
+        balloon: 'Balloon Bounce · Pop 16 of 20 balloons. Miss three and the round ends.',
+        bridge: 'Bridge Builders · Lay all eight planks, then get three pals across before time runs out.',
+        gatekeeper: 'Gatekeeper · Clear 14 gates by tapping the element that beats each incoming pal.',
+        endless: 'Endless Parade · Hold three lanes for 1:30 while the rival keeps speeding up.'
+      };
+      blurb.textContent = blurbs[selectedMode] || blurbs.lanes;
     }
+  }
+
+  function renderDifficulty() {
+    Array.prototype.forEach.call(document.querySelectorAll('.difficulty-card'), function (card) {
+      var on = card.dataset.difficulty === selectedDifficulty;
+      card.classList.toggle('selected', on);
+      card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var chip = el('difficulty-chip');
+    if (chip) chip.textContent = selectedDifficulty === 'playful' ? '🌱 PLAYFUL' : '🔥 BRAVE';
+    var blurb = el('difficulty-blurb');
+    if (blurb) {
+      blurb.textContent = selectedDifficulty === 'playful'
+        ? 'Playful: the rival sends pals slowly and your spark fills faster. Best for a first go.'
+        : 'Brave: the rival sends pals at full speed. Pick this when you want a real scrap.';
+    }
+  }
+
+  function setDifficulty(id) {
+    selectedDifficulty = LW.DIFFICULTIES && LW.DIFFICULTIES[id] ? id : 'brave';
+    try {
+      if (global.localStorage) global.localStorage.setItem('lw.difficulty', selectedDifficulty);
+    } catch (e) { /* private browsing hides storage */ }
+    if (match && LW.setDifficulty) LW.setDifficulty(match, selectedDifficulty);
+    renderDifficulty();
+    if (match) renderHud();
   }
 
   function renderRoster() {
@@ -129,6 +182,15 @@
     var wrap = el('lane-buttons');
     if (!wrap) return;
     wrap.className = 'lane-buttons';
+    // Tower-only controls must not linger into another mode and swell the HUD.
+    if (match && match.mode !== 'tower') {
+      var staleUpgrades = el('tower-upgrades');
+      if (staleUpgrades) { staleUpgrades.innerHTML = ''; staleUpgrades.classList.add('hidden'); }
+      var staleWave = el('tower-wave-btn');
+      if (staleWave) staleWave.classList.add('hidden');
+      var staleSell = el('tower-sell-btn');
+      if (staleSell) staleSell.classList.add('hidden');
+    }
     if (match && match.mode === 'tower') {
       var towerInfo = LW.getTowerStats(match.playerElement, selectedType);
       wrap.className = 'lane-buttons tower-pads';
@@ -259,11 +321,13 @@
     if (hint) {
       var covers = pad ? (LW.towerCoverage(match, selectedPad) || 0) : 0;
       var modInfo = built && built.module ? LW.TOWER_MODULES[built.module] : null;
-      hint.textContent = built
-        ? 'PAD ' + pad.id + ' · Lv ' + built.level + ' ' + built.name + (modInfo ? ' · ' + modInfo.icon + ' ' + modInfo.name : '') + ' · ' + built.damage + ' dmg · ' + built.range.toFixed(2) + ' range · covers ' + covers + ' tiles' + (built.level < 3 ? ' · tap the pad again to level' : '')
-        : (info
-          ? info.name + ' (' + info.damageType + ') · ' + info.damage + ' dmg · ' + info.range + ' range · would cover ' + (LW.towerCoverage(match, selectedPad, info.range) || 0) + ' tiles · build, then choose an upgrade'
-          : 'Tap a build pad to build a tower');
+      hint.textContent = !t.towers
+        ? 'Step 1: tap a glowing pad to build a ' + (info ? info.name : 'tower') + ' (' + (info ? info.cost : 3) + '⚡). Then press START WAVE!'
+        : built
+          ? 'PAD ' + pad.id + ' · Lv ' + built.level + ' ' + built.name + (modInfo ? ' · ' + modInfo.icon + ' ' + modInfo.name : '') + ' · ' + built.damage + ' dmg · ' + built.range.toFixed(2) + ' range · covers ' + covers + ' tiles' + (built.level < 3 ? ' · tap the pad again to level' : '')
+          : (info
+            ? info.name + ' (' + info.damageType + ') · ' + info.damage + ' dmg · ' + info.range + ' range · would cover ' + (LW.towerCoverage(match, selectedPad, info.range) || 0) + ' tiles · build, then choose an upgrade'
+            : 'Tap a build pad to build a tower');
     }
     var keyHints = el('key-hints');
     if (keyHints) keyHints.textContent = '1–9 pads · Q W E towers · Enter start wave · Space power';
@@ -387,6 +451,99 @@
     renderFeed();
   }
 
+  // Party modes share one compact HUD: hearts or time, a score, one clear
+  // instruction, and at most three big answer buttons.
+  function renderPartyHud() {
+    var info = LWParty.info(match);
+    var gameUi = el('game-ui');
+    if (gameUi) { gameUi.classList.add('party-mode'); gameUi.classList.remove('tower-mode'); }
+    ['tower-upgrades', 'tower-wave-btn', 'tower-sell-btn'].forEach(function (id) {
+      var node = el(id);
+      if (node) node.classList.add('hidden');
+    });
+    var mapWrap = el('maze-map-wrap');
+    if (mapWrap) mapWrap.classList.add('hidden');
+    var roster = el('pal-roster');
+    if (roster) { roster.classList.add('hidden'); roster.innerHTML = ''; }
+    var ability = el('ability-btn');
+    if (ability) ability.classList.add('hidden');
+
+    var modeChip = el('mode-chip');
+    if (modeChip) { modeChip.textContent = info.modeLabel; modeChip.className = 'mode-chip party-chip'; }
+    var objective = el('objective-chip');
+    if (objective) objective.textContent = info.goal;
+    var phaseChip = el('phase-chip');
+    if (phaseChip) { phaseChip.textContent = info.status; phaseChip.classList.toggle('final', info.progress >= 1); }
+    var eventChip = el('event-chip');
+    if (eventChip) { eventChip.textContent = info.scoreLine; eventChip.classList.add('ready'); }
+    var time = el('match-time');
+    if (time) time.textContent = fmtTime(match.elapsed);
+    var matchupChip = el('matchup-chip');
+    if (matchupChip) {
+      matchupChip.textContent = element().emoji + ' ' + element().name + ' vs ' + LW.ELEMENTS[match.enemyElement].emoji + ' ' + LW.ELEMENTS[match.enemyElement].name + ' · ' + (match.difficulty === 'playful' ? 'PLAYFUL' : 'BRAVE');
+      matchupChip.className = 'matchup-chip even';
+    }
+    var kingdomChip = el('kingdom-chip');
+    if (kingdomChip) kingdomChip.textContent = 'Twelve ways to play · short party game';
+
+    var pFill = el('player-base-fill'), eFill = el('enemy-base-fill');
+    var pNum = el('player-base-number'), eNum = el('enemy-base-number');
+    if (pFill) pFill.style.width = clamp(info.lives / Math.max(1, info.livesMax) * 100, 0, 100) + '%';
+    if (eFill) eFill.style.width = clamp(info.progress * 100, 0, 100) + '%';
+    if (pNum) pNum.textContent = info.lives + ' / ' + info.livesMax;
+    if (eNum) eNum.textContent = Math.round(info.progress * 100) + '%';
+    var pName = el('player-name'), eName = el('enemy-name');
+    if (pName) pName.textContent = element().buddy + ' · ' + element().name;
+    if (eName) eName.textContent = LW.ELEMENTS[match.enemyElement].buddy + ' · ' + LW.ELEMENTS[match.enemyElement].name;
+    var pKingdom = el('player-kingdom'), eKingdom = el('enemy-kingdom');
+    if (pKingdom) pKingdom.textContent = element().emoji + ' ' + (match.kingdoms ? match.kingdoms.player.name : '');
+    if (eKingdom) eKingdom.textContent = LW.ELEMENTS[match.enemyElement].emoji + ' ' + (match.kingdoms ? match.kingdoms.enemy.name : '');
+
+    var timed = info.kind === 'tug' || info.kind === 'bridge';
+    var sparkLabel = document.querySelector('.spark-label span');
+    if (sparkLabel) sparkLabel.textContent = timed ? '⏱ TIME' : '❤️ HEARTS';
+    var sparkCount = el('spark-count');
+    if (sparkCount) sparkCount.textContent = timed ? Math.max(0, Math.ceil(info.kind === 'tug' ? match.party.timeLeft : match.party.timeLeft)) + 's' : info.lives + ' / ' + info.livesMax;
+    var pips = el('spark-pips');
+    if (pips) {
+      var pipsHtml = '';
+      if (timed) {
+        pipsHtml = '';
+      } else {
+        for (var i = 0; i < info.livesMax; i++) pipsHtml += '<i' + (i < info.lives ? ' class="full"' : '') + '></i>';
+      }
+      if (pips.innerHTML !== pipsHtml) pips.innerHTML = pipsHtml;
+    }
+
+    var spawnLabel = el('spawn-label');
+    if (spawnLabel) spawnLabel.textContent = info.panelTitle;
+    var spawnState = el('spawn-state');
+    if (spawnState) { spawnState.textContent = info.panelStatus; spawnState.classList.add('ready'); }
+    var spawnMeter = el('spawn-meter');
+    if (spawnMeter) spawnMeter.style.width = Math.round(info.progress * 100) + '%';
+    var spawnDetail = el('spawn-detail');
+    if (spawnDetail) spawnDetail.textContent = info.detail;
+    var hint = el('lane-hint');
+    if (hint) hint.textContent = info.feedback || info.hint;
+    var keyHints = el('key-hints');
+    if (keyHints) keyHints.textContent = info.keys;
+
+    var wrap = el('lane-buttons');
+    if (wrap) {
+      wrap.className = 'lane-buttons party-actions';
+      var sig = info.kind + '|' + info.buttons.map(function (b) { return b.id + ':' + b.label + ':' + b.sub; }).join('|');
+      if (sig !== lastPartyButtons) {
+        lastPartyButtons = sig;
+        wrap.innerHTML = info.buttons.map(function (b) {
+          return '<button class="party-choice' + (b.pull ? ' party-pull' : '') + '" data-action="party-choice" data-id="' + esc(b.id) + '" style="--el:' + b.color + '">' +
+            '<span class="party-choice-icon">' + b.icon + '</span>' +
+            '<b>' + esc(b.label) + '</b><small>' + esc(b.sub) + '</small></button>';
+        }).join('');
+      }
+    }
+    renderFeed();
+  }
+
   function renderClashHud() {
     var c = match.clash;
     var playerTowers = LW.clashOwnedCount(match, 'player');
@@ -406,8 +563,6 @@
         : masterOwner === 'enemy' ? 'MASTER: RIVAL' : 'KEEP: LOCKED';
       phaseChip.classList.toggle('final', masterOwner === 'player');
     }
-    var objective = el('objective-chip');
-    if (objective) objective.textContent = 'GOAL: BREAK THE RIVAL KEEP';
     var eventChip = el('event-chip');
     if (eventChip) {
       eventChip.textContent = 'PICK A RAIL: NORTH OR SOUTH';
@@ -454,7 +609,15 @@
     var strandPath = launch && LW.clashPath && routeTargetId !== null ? LW.clashPath(match, launch.id, routeTargetId) : null;
     var forward = !!(launch && launch.id !== 0);
     var hint = el('lane-hint');
-    if (hint) hint.textContent = 'Choose NORTH or SOUTH. Pals walk that rail, break the next tower, and it becomes yours.';
+    if (hint) {
+      var railTarget = routeTargetId === null ? null : c.towers[routeTargetId];
+      var railName = selectedClashRoute === 'south' ? 'SOUTH' : 'NORTH';
+      hint.textContent = railTarget
+        ? (railTarget.kind === 'keep'
+          ? railName + ': the rival keep is open! Tap ' + railName + ' to break it!'
+          : 'Tap ' + railName + ': next is ' + railTarget.name + ' (' + Math.ceil(railTarget.hp) + ' HP). Break it to take it.')
+        : 'Tap NORTH or SOUTH to send pals.';
+    }
     var keyHints = el('key-hints');
     if (keyHints) keyHints.textContent = '1 NORTH · 2 SOUTH · Q W E pals · Space power';
 
@@ -534,20 +697,99 @@
     });
   }
 
+  // Say out loud what just changed, so a young player knows the next tap.
+  function watchGates() {
+    if (!match || (match.mode !== 'lanes' && match.mode !== 'maze') || match.finalBounce) return;
+    var rival = match.gates.enemy.filter(function (g) { return g.hp <= 0; }).length;
+    var own = match.gates.player.filter(function (g) { return g.hp <= 0; }).length;
+    if (rival > gateWatch.rival) {
+      toast(match.mode === 'maze' ? 'Gate open! Tap the maze again to pop the core!' : 'Gate open! Tap that platform again to pop the core!', 'good');
+    }
+    if (own > gateWatch.own) toast('A gate broke! Send pals to fight back.', 'bad');
+    gateWatch.rival = rival;
+    gateWatch.own = own;
+  }
+
+  // Cheer the next good thing and warn about the next bad thing in every mode,
+  // so a young player never has to work out what just happened from numbers.
+  function watchProgress() {
+    if (!match || resultShowing) return;
+    if (match.mode === 'tower' && match.tower) {
+      var t = match.tower;
+      if (t.cleared > towerWatch.cleared) {
+        toast(t.cleared >= t.totalWaves
+          ? 'Every wave held! Your bastion is safe!'
+          : 'Wave ' + t.cleared + ' held! Build or upgrade, then start the next wave.', 'good');
+      }
+      if (t.leaks > towerWatch.leaks) toast('A siege pal got through! Pop them earlier on the path.', 'bad');
+      towerWatch.cleared = t.cleared;
+      towerWatch.leaks = t.leaks;
+      return;
+    }
+    if (match.mode === 'clash' && match.clash) {
+      var towers = LW.clashOwnedCount ? LW.clashOwnedCount(match, 'player') : 0;
+      var master = LW.clashHubFor ? LW.clashHubFor(match, 3) : null;
+      var owner = master ? master.owner : 'neutral';
+      if (owner === 'player' && clashWatch.master !== 'player') {
+        toast('Master Tower is yours! Break the rival keep!', 'good');
+      } else if (owner === 'enemy' && clashWatch.master === 'player') {
+        toast('The rival took the Master Tower! Take it back.', 'bad');
+      } else if (towers > clashWatch.towers) {
+        toast('A tower is yours! Tap your rail to push on.', 'good');
+      } else if (towers < clashWatch.towers) {
+        toast('The rival took a tower! Tap a rail to win it back.', 'bad');
+      }
+      clashWatch.towers = towers;
+      clashWatch.master = owner;
+      return;
+    }
+    if (match.mode === 'maze' && match.maze) {
+      if (match.maze.shifts > mazeWatch.shifts) toast('The walls moved! Follow the gold dots.', 'info');
+      mazeWatch.shifts = match.maze.shifts;
+    }
+  }
+
   function renderHud() {
     if (!match) return;
     var gameUi = el('game-ui');
-    if (gameUi) gameUi.classList.toggle('tower-mode', match.mode === 'tower');
+    if (gameUi) {
+      gameUi.classList.toggle('tower-mode', match.mode === 'tower');
+      gameUi.classList.toggle('party-mode', !!match.party);
+    }
+    var rosterNode = el('pal-roster');
+    if (rosterNode) rosterNode.classList.toggle('hidden', !!match.party);
+    var abilityNode = el('ability-btn');
+    if (abilityNode) abilityNode.classList.toggle('hidden', !!match.party);
+    if (match.party && LWParty) { renderPartyHud(); return; }
     var mapWrap = el('maze-map-wrap');
     if (mapWrap) mapWrap.classList.toggle('hidden', match.mode !== 'maze');
+    var rivalGateOpen = !!(match.gates && match.gates.enemy && match.gates.enemy.some(function (g) { return g.hp <= 0; }));
     var objective = el('objective-chip');
     if (objective) {
-      var objectiveText = match.mode === 'tower' ? 'GOAL: HOLD 8 WAVES'
-        : match.mode === 'clash' ? 'GOAL: BREAK THE RIVAL KEEP'
-          : match.mode === 'maze' ? 'GOAL: EXIT GATE → CORE'
-            : 'GOAL: GATE → CORE';
+      var objectiveText;
+      if (match.mode === 'tower' && match.tower) {
+        var td = match.tower;
+        objectiveText = td.cleared >= td.totalWaves ? 'GOAL: ALL WAVES HELD!'
+          : td.waveActive ? 'GOAL: POP THE SIEGE PALS'
+            : td.towers === 0 ? 'GOAL: BUILD A TOWER'
+              : 'GOAL: START WAVE ' + (td.wave + 1);
+      } else if (match.mode === 'clash') {
+        var masterTower = LW.clashHubFor ? LW.clashHubFor(match, 3) : null;
+        var ownedTowers = LW.clashOwnedCount ? LW.clashOwnedCount(match, 'player') : 0;
+        objectiveText = masterTower && masterTower.owner === 'player' ? 'GOAL: BREAK THE RIVAL KEEP'
+          : ownedTowers > 0 ? 'GOAL: TAKE THE MASTER TOWER'
+            : 'GOAL: TAKE A TOWER';
+      } else if (match.mode === 'endless') {
+        objectiveText = 'SURVIVE 1:30';
+      } else {
+        objectiveText = rivalGateOpen ? 'GOAL: POP THE CORE!'
+          : match.mode === 'maze' ? 'GOAL: BREAK THE MAZE GATE'
+            : 'GOAL: BREAK A GATE';
+      }
       if (objective.textContent !== objectiveText) objective.textContent = objectiveText;
     }
+    watchGates();
+    watchProgress();
     var pMax = match.baseMax.player, eMax = match.baseMax.enemy;
     var pPct = clamp(match.base.player / pMax * 100, 0, 100);
     var ePct = clamp(match.base.enemy / eMax * 100, 0, 100);
@@ -573,6 +815,9 @@
       if (match.mode === 'maze') {
         modeChip.textContent = '🌀 MAZE ' + match.maze.cols + '×' + match.maze.rows + ' · ' + (match.maze.warning ? 'SHIFTING!' : 'SHIFT ' + Math.max(0, Math.ceil(match.maze.shiftTimer)) + 's') + ' · ROUTE ' + (match.maze.playerPath ? match.maze.playerPath.length : 0);
         modeChip.className = 'mode-chip maze';
+      } else if (match.mode === 'endless') {
+        modeChip.textContent = '🎉 ENDLESS PARADE · WAVE ' + (match.endless ? match.endless.wave : 1);
+        modeChip.className = 'mode-chip party-chip';
       } else {
         modeChip.textContent = '🛤️ SIMPLE LANES';
         modeChip.className = 'mode-chip';
@@ -589,13 +834,23 @@
     }
     var phaseChip = el('phase-chip');
     if (phaseChip) {
-      phaseChip.textContent = match.finalBounce ? 'FINAL BOUNCE!' : 'Final Bounce in ' + fmtTime(Math.max(0, match.finalBounceAt - match.elapsed));
-      phaseChip.classList.toggle('final', !!match.finalBounce);
+      if (match.mode === 'endless' && match.endless) {
+        phaseChip.textContent = 'WAVE ' + match.endless.wave + ' · ' + fmtTime(Math.max(0, match.endless.target - match.elapsed)) + ' LEFT';
+        phaseChip.classList.remove('final');
+      } else {
+        phaseChip.textContent = match.finalBounce ? 'FINAL BOUNCE!' : 'Final Bounce in ' + fmtTime(Math.max(0, match.finalBounceAt - match.elapsed));
+        phaseChip.classList.toggle('final', !!match.finalBounce);
+      }
     }
     var event = el('event-chip');
     if (event) {
-      event.textContent = match.eventOffer ? 'EVENT!' : 'Event in ' + Math.max(0, Math.ceil(match.eventTimer)) + 's';
-      event.classList.toggle('ready', !!match.eventOffer);
+      if (match.mode === 'endless' && match.endless) {
+        event.textContent = 'SCORE ' + (match.endless.score || 0);
+        event.classList.remove('ready');
+      } else {
+        event.textContent = match.eventOffer ? 'EVENT!' : 'Event in ' + Math.max(0, Math.ceil(match.eventTimer)) + 's';
+        event.classList.toggle('ready', !!match.eventOffer);
+      }
     }
     var spark = el('spark-count'), pips = el('spark-pips');
     if (spark) spark.textContent = Math.floor(match.energy) + ' / ' + match.maxEnergy;
@@ -671,7 +926,7 @@
         hint.textContent = 'Tap the maze · ' + (choice ? choice.name + ' ' + choice.cost + '⚡ · ' : '') + (match.maze.warning ? 'WALLS STIRRING!' : 'walls shift in ' + Math.max(0, Math.ceil(match.maze.shiftTimer)) + 's') + ' · follow the gold dots';
       } else {
         hint.textContent = choice
-          ? 'Tap a platform · ' + choice.name + ' ' + choice.cost + '⚡ · break gate (' + LW.GATE_MAX + ') then core (' + LW.CORE_MAX + ') · ' + matchInfo.label + ' vs ' + enemyElement.name
+          ? 'Tap a platform to send ' + choice.name + ' · ' + choice.cost + '⚡ · break the gate, then pop the core'
           : 'Tap a platform to send a pal';
       }
     }
@@ -729,6 +984,8 @@
     el('game-ui').classList.remove('hidden');
     el('result-layer').classList.add('hidden');
     el('event-layer').classList.add('hidden');
+    syncHudHeight();
+    if (global.requestAnimationFrame) global.requestAnimationFrame(syncHudHeight);
   }
 
   function startWaveNow() {
@@ -744,7 +1001,12 @@
 
   function startMatch() {
     ensureAudio();
-    match = LW.createMatch({ player: selectedElement, mode: selectedMode });
+    match = LW.createMatch({ player: selectedElement, mode: selectedMode, difficulty: selectedDifficulty });
+    gateWatch = { rival: 0, own: 0 };
+    towerWatch = { cleared: 0, leaks: 0 };
+    clashWatch = { towers: 0, master: 'neutral' };
+    mazeWatch = { shifts: 0 };
+    lastPartyButtons = '';
     selectedType = 'pip';
     selectedClashRoute = match.mode === 'clash' && LW.clashSuggestedRoute ? LW.clashSuggestedRoute(match, 'player') : 'north';
     selectedLane = match.mode === 'maze' || match.mode === 'tower' ? 0
@@ -764,6 +1026,7 @@
     renderRoster();
     renderLanes();
     renderHud();
+    syncHudHeight();
     Audio.setElement(selectedElement);
     Audio.setMood('battle');
     Audio.confirm();
@@ -843,6 +1106,15 @@
     syncLaneSelection();
     if (!appPaused && !eventShowing && !resultShowing) trySpawn(selectedType, { route: selectedClashRoute });
     renderHud();
+  }
+
+  function chooseParty(id) {
+    if (!match || !match.party || appPaused || eventShowing || resultShowing || match.result) return;
+    var res = LWParty.choice(match, id);
+    if (res && res.ok) { if (res.correct === false) Audio.error(); else Audio.confirm(); }
+    else if (res) Audio.error();
+    renderHud();
+    checkEnd();
   }
 
   function selectPal(type) {
@@ -992,6 +1264,18 @@
     renderHud();
   }
 
+  function resultTip(mode) {
+    return mode === 'endless'
+      ? 'Tip: survive 1:30 to win. Keep tapping lanes and use your power whenever it is ready. The parade gets faster every 18 seconds.'
+      : mode === 'maze'
+      ? 'Tip: tap anywhere on the maze to send a pal, then follow the gold dots.'
+      : mode === 'tower'
+        ? 'Tip: tap an empty pad to build a Spark Spire first. It is the cheapest tower.'
+        : mode === 'clash'
+          ? 'Tip: tap NORTH or SOUTH, then keep tapping to break the next tower.'
+          : 'Tip: tap the platform wearing the PUSH badge. Its gate is nearly open.';
+  }
+
   function checkEnd() {
     if (!match || !match.result || resultShowing) return;
     resultShowing = true;
@@ -999,12 +1283,55 @@
     var win = match.result.winner === 'player';
     var pk = match.kingdoms ? match.kingdoms.player : LW.kingdomFor(match.playerElement);
     var ek = match.kingdoms ? match.kingdoms.enemy : LW.kingdomFor(match.enemyElement);
+    if (match.result.party) {
+      var rp = match.result.party;
+      layer.innerHTML = '<div class="result-card ' + (win ? 'win' : 'lose') + ' party-result">' +
+        '<div class="result-burst">' + (win ? '🎉⭐🌈' : '💫🍄💛') + '</div>' +
+        '<div class="result-kicker">' + esc(rp.kicker) + '</div>' +
+        '<h2>' + esc(rp.title) + '</h2>' +
+        '<p>' + esc(match.result.reason) + '</p>' +
+        '<div class="result-kingdoms">' + esc(pk.name) + ' <span>vs</span> ' + esc(ek.name) + '</div>' +
+        '<div class="party-score"><small>SCORE</small><b>' + rp.score + '</b></div>' +
+        '<div class="result-stats">' + rp.stats.map(function (row) {
+          return '<span><b>' + esc(row[0]) + '</b>' + esc(row[1]) + '</span>';
+        }).join('') + '</div>' +
+        '<p class="result-tip">' + esc(rp.tip) + '</p>' +
+        '<div class="result-actions"><button class="big-btn" data-action="rematch">PLAY AGAIN</button><button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button><button class="soft-btn" data-action="main-menu">MAIN MENU</button></div>' +
+        '</div>';
+      layer.classList.remove('hidden');
+      if (win) Audio.win(); else Audio.lose();
+      return;
+    }
+    if (match.result.mode === 'endless') {
+      var endless = match.endless || match.result.endless || {};
+      var endlessScore = Math.max(endless.score || 0, match.stats.kills * 10 + Math.floor(match.elapsed) * 5);
+      var endlessWave = endless.wave || (1 + Math.floor(match.elapsed / 18));
+      var paradeWin = match.result.winner === 'player';
+      layer.innerHTML = '<div class="result-card ' + (paradeWin ? 'win' : 'lose') + ' endless-result">' +
+        '<div class="result-burst">' + (paradeWin ? '🎉🎈⭐' : '💫🎈💛') + '</div>' +
+        '<div class="result-kicker">' + (paradeWin ? 'PARADE COMPLETE!' : 'PARADE OVER') + '</div>' +
+        '<h2>' + (paradeWin ? 'You kept the whole parade bouncing!' : 'Your parade lasted ' + fmtTime(match.result.seconds) + '!') + '</h2>' +
+        '<p>' + esc(paradeWin ? match.result.reason : 'The rival broke through. Start another parade and see if you can last longer!') + '</p>' +
+        '<div class="result-kingdoms">' + esc(pk.name) + ' <span>vs</span> ' + esc(ek.name) + '</div>' +
+        '<div class="party-score"><small>SCORE</small><b>' + endlessScore + '</b></div>' +
+        '<div class="result-stats">' +
+        '<span><b>' + fmtTime(match.result.seconds) + '</b>parade time</span>' +
+        '<span><b>' + endlessWave + '</b>waves faced</span>' +
+        '<span><b>' + match.stats.kills + '</b>pals popped</span>' +
+        '<span><b>' + match.stats.spawned + '</b>pals sent</span></div>' +
+        '<p class="result-tip">' + esc(resultTip('endless')) + '</p>' +
+        '<div class="result-actions"><button class="big-btn" data-action="rematch">PLAY AGAIN</button><button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button><button class="soft-btn" data-action="main-menu">MAIN MENU</button></div>' +
+        '</div>';
+      layer.classList.remove('hidden');
+      if (paradeWin) Audio.win(); else Audio.lose();
+      return;
+    }
     if (match.result.mode === 'clash') {
       var cr = match.result.clash;
       layer.innerHTML = '<div class="result-card ' + (win ? 'win' : 'lose') + ' clash-result">' +
         '<div class="result-burst">' + (win ? '⚔️🏰🌟' : '💥🌧️🏚️') + '</div>' +
         '<div class="result-kicker">' + (win ? 'KEEP BROKEN!' : 'KEEP LOST') + '</div>' +
-        '<h2>' + (win ? 'The rival keep is broken!' : 'Your keep has fallen!') + '</h2>' +
+        '<h2>' + (win ? 'The rival keep is broken!' : 'Good try! Your keep has fallen.') + '</h2>' +
         '<p>' + esc(match.result.reason) + '</p>' +
         '<div class="result-kingdoms">' + esc(pk.name) + ' <span>vs</span> ' + esc(ek.name) + '</div>' +
         '<div class="result-stats">' +
@@ -1013,7 +1340,8 @@
         '<span><b>' + cr.master.toUpperCase() + '</b>master tower</span>' +
         '<span><b>' + cr.towerKills + '</b>towers taken</span>' +
         '<span><b>' + match.result.kills + '</b>pals popped</span></div>' +
-        '<div class="result-actions"><button class="big-btn" data-action="rematch">REMATCH</button><button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button><button class="soft-btn" data-action="main-menu">MAIN MENU</button></div>' +
+        '<p class="result-tip">' + esc(resultTip('clash')) + '</p>' +
+        '<div class="result-actions"><button class="big-btn" data-action="rematch">PLAY AGAIN</button><button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button><button class="soft-btn" data-action="main-menu">MAIN MENU</button></div>' +
         '</div>';
       layer.classList.remove('hidden');
       if (win) Audio.win(); else Audio.lose();
@@ -1024,7 +1352,7 @@
       layer.innerHTML = '<div class="result-card ' + (win ? 'win' : 'lose') + ' tower-result">' +
         '<div class="result-burst">' + (win ? '🏰✨🌟' : '💥🌧️🏚️') + '</div>' +
         '<div class="result-kicker">' + (win ? 'SIEGE BROKEN!' : 'BASTION FALLEN') + '</div>' +
-        '<h2>' + (win ? 'Your bastion held every wave!' : 'The siege broke through!') + '</h2>' +
+        '<h2>' + (win ? 'Your bastion held every wave!' : 'Good try! The siege broke through.') + '</h2>' +
         '<p>' + esc(match.result.reason) + '</p>' +
         '<div class="result-kingdoms">' + esc(pk.name) + ' <span>vs</span> ' + esc(ek.name) + '</div>' +
         '<div class="result-stats">' +
@@ -1033,7 +1361,8 @@
         '<span><b>' + tr.kills + '</b>siege pals popped</span>' +
         '<span><b>' + tr.towers + '</b>towers built</span>' +
         '<span><b>' + tr.leaks + '</b>leaks</span></div>' +
-        '<div class="result-actions"><button class="big-btn" data-action="rematch">REMATCH</button><button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button><button class="soft-btn" data-action="main-menu">MAIN MENU</button></div>' +
+        '<p class="result-tip">' + esc(resultTip('tower')) + '</p>' +
+        '<div class="result-actions"><button class="big-btn" data-action="rematch">PLAY AGAIN</button><button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button><button class="soft-btn" data-action="main-menu">MAIN MENU</button></div>' +
         '</div>';
       layer.classList.remove('hidden');
       if (win) Audio.win(); else Audio.lose();
@@ -1046,11 +1375,12 @@
     layer.innerHTML = '<div class="result-card ' + (win ? 'win' : 'lose') + '">' +
       '<div class="result-burst">' + (win ? '🎉🌈⭐' : '💧🍄💫') + '</div>' +
       '<div class="result-kicker">' + (match.finalBounce ? 'FINAL BOUNCE!' : win ? 'CORE POPPED!' : 'CORE WENT POP...') + '</div>' +
-      '<h2>' + (win ? (isMaze ? 'Your kingdom holds the maze!' : 'Your kingdom holds the lane!') : 'The rival kingdom broke through!') + '</h2>' +
+      '<h2>' + (win ? (isMaze ? 'Your kingdom holds the maze!' : 'Your kingdom holds the lane!') : 'Good try! The rival sneaked through.') + '</h2>' +
       '<p>' + esc(match.result.reason) + '</p>' +
       '<div class="result-kingdoms">' + esc(pk.name) + ' <span>vs</span> ' + esc(ek.name) + '</div>' +
       '<div class="result-stats"><span><b>' + fmtTime(match.result.seconds) + '</b>time</span><span><b>' + match.result.kills + '</b>pals popped</span><span><b>' + match.result.gates + '</b>gates opened</span><span><b>' + scaleValue + '</b>' + scaleLabel + '</span>' + extraStat + '</div>' +
-      '<div class="result-actions"><button class="big-btn" data-action="rematch">REMATCH</button><button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button><button class="soft-btn" data-action="main-menu">MAIN MENU</button></div>' +
+      '<p class="result-tip">' + esc(resultTip(match.result.mode)) + '</p>' +
+      '<div class="result-actions"><button class="big-btn" data-action="rematch">PLAY AGAIN</button><button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button><button class="soft-btn" data-action="main-menu">MAIN MENU</button></div>' +
       '</div>';
     layer.classList.remove('hidden');
     if (win) Audio.win(); else Audio.lose();
@@ -1067,20 +1397,29 @@
       '<div><span>3</span><b>Break gate, pop core</b><p>In lanes and maze, send pals from your entrance to crack the gatehouse, then smash the core. Tap a platform (or the maze) to send your selected pal. A PUSH badge marks the lane with the weakest rival gate.</p></div>' +
       '<div><span>4</span><b>Build, then hold</b><p>In Tower Defence you start with <b>12 spark</b> and every kill pays back more as your streak grows (up to ×1.6) — a leak resets it. Spires are rapid, Bastions splash, Coils chain. Tap a built tower to choose <b>Laser, Slow, AOE or Troops</b>, or press <b>LEVEL ▲</b>; <b>SELL</b> refunds 60%. Range rings and path-tile counts show what a pad really covers.</p></div>' +
       '<div><span>5</span><b>Pick a rail</b><p>Tower Clash gives both sides a choice: <b>NORTH</b> or <b>SOUTH</b>. Tap a rail and your pals walk it, break its next tower, and take it. Both rails meet at the <b>Master</b>; hold it to open the rival keep. Your rival chooses a rail too.</p></div>' +
+      '<div><span>6</span><b>Try a party game</b><p>Eight tap games sit below the battlefields: match elements, free four buddies, pull a rope, bonk a boss, pop balloons, build an eight-plank bridge, pick the right gate or hold the Endless Parade for 1:30.</p></div>' +
       '</div>' +
-      '<div class="how-tips"><span>🔥 Every elemental pal has its element\'s body: flame, droplet, mossy rock, cloud, star or crescent moon. Pip, Chonk and Zap change the size and role.</span><span>🏰 Your chosen element sets your home kingdom and its spawn gate; the rival brings their own landscape.</span><span>⚔ Elements matter: STRONG attacks deal +30%, WEAK attacks deal −22%, and each element has its own guard.</span><span>🌀 In the maze, tap anywhere on the labyrinth to send your selected pal. Gold dots trace your live route; the board pulses 3 seconds before the walls move, and the route redraws itself.</span><span>🏰 Tower Defence: 12 spark to open, then kills pay spark and build a bounty streak (up to ×1.6). Tap a built tower to pick an upgrade — Laser (range, armour-piercing), Slow (chill), AOE (wide splash) or Troops (a Hearth Guard on the route) — or press LEVEL. SELL refunds 60%. Dashed rings show range; the hint counts the path tiles a pad covers.</span><span>⚔ Tower Clash: both sides pick NORTH or SOUTH. Tap a rail, break its next tower, and it becomes yours. Both rails meet at the Master; take it to open the keep. First keep to zero loses.</span><span>💥 The Final Bounce begins at 2:45 in lanes and maze and exposes both cores.</span><span>☰ The top-right menu has pause, restart, change kingdom and main menu — you never have to start a match to leave one.</span></div>' +
+      '<div class="how-tips"><span>🔥 Every elemental pal has its element\'s body: flame, droplet, mossy rock, cloud, star or crescent moon. Pip, Chonk and Zap change the size and role.</span><span>🏰 Your chosen element sets your home kingdom and its spawn gate; the rival brings their own landscape.</span><span>⚔ Elements matter: STRONG attacks deal +30%, WEAK attacks deal −22%, and each element has its own guard.</span><span>🌀 In the maze, tap anywhere on the labyrinth to send your selected pal. Gold dots trace your live route; the board pulses 3 seconds before the walls move, and the route redraws itself.</span><span>🏰 Tower Defence: 12 spark to open, then kills pay spark and build a bounty streak (up to ×1.6). Tap a built tower to pick an upgrade — Laser (range, armour-piercing), Slow (chill), AOE (wide splash) or Troops (a Hearth Guard on the route) — or press LEVEL. SELL refunds 60%. Dashed rings show range; the hint counts the path tiles a pad covers.</span><span>⚔ Tower Clash: both sides pick NORTH or SOUTH. Tap a rail, break its next tower, and it becomes yours. Both rails meet at the Master; take it to open the keep. First keep to zero loses.</span><span>💥 The Final Bounce begins at 2:45 in lanes and maze and exposes both cores.</span><span>☰ The top-right menu has pause, restart, change kingdom and main menu — you never have to start a match to leave one.</span><span>🌱 Playful rivals give you extra spark and send their pals more slowly. Switch between Playful and Brave in the ☰ menu whenever you like.</span><span>🎯 Party games: Element Match clears 14 rounds, Buddy Rescue frees four cages, Tug of War is a rope sprint, Boss Parade has one glowing weak spot, Balloon Bounce asks for 16 pops, Bridge Builders is an eight-plank puzzle, Gatekeeper clears 14 gates, and Endless Parade is a 1:30 survival run. Every party game has a clear win and a clear way to lose.</span></div>' +
       '<button class="big-btn wide" data-action="close-modal">GOT IT!</button></div>';
     layer.classList.remove('hidden');
   }
 
   function modeObjective(mode) {
-    return mode === 'tower'
-      ? 'Build on the pads, pop siege pals to fund more towers, and hold all 8 waves. Tap a built tower to pick Laser, Slow, AOE or Troops, or level it up. Clean kill streaks raise the bounty; leaks reset it.'
-      : mode === 'clash'
-        ? 'Pick NORTH or SOUTH. Pals walk that rail, break the next tower, and it becomes yours. Both rails meet at the Master; take it to open the rival keep.'
-        : mode === 'maze'
-          ? 'Tap the maze to send pals. Follow the gold route; every 12–15 seconds the shift cuts it and your pals find a new one.'
-          : 'Tap a platform to send the selected pal. Break the rival gatehouse first, then pop the core. Final Bounce at 2:45.';
+    var objectives = {
+      lanes: 'Tap a platform to send a pal. Break the rival gate first, then pop the core. The PUSH badge marks the easiest gate.',
+      maze: 'Tap the maze to send pals. Follow the gold dots. The walls move every few seconds — just follow the new gold route.',
+      tower: 'Step 1: tap a glowing pad to build a tower. Step 2: press START WAVE. Step 3: pop the siege pals before they reach your core. Kills give spark for more towers.',
+      clash: 'Step 1: tap NORTH or SOUTH. Step 2: break the next tower to take it. Step 3: take the Master Tower, then break the rival keep.',
+      match: 'Clear 14 rounds to win. Tap the element that beats the rival. Fire beats Earth, Earth beats Air, Air beats Water, Water beats Light, Light beats Dark, Dark beats Fire. Lose all three hearts and the round ends.',
+      rescue: 'Free all four buddies to win. Tap each cage to break its locks, and tap a guard before it reaches home. Lose all your hearts and the rescue ends.',
+      tug: 'Tap PULL fast. Drag the knot to your side to win. If the rival drags it to their side, or you are behind when the timer ends, you lose.',
+      boss: 'Empty the boss HP to win. Tap the glowing ring as it hops around. Each stomp costs a heart, and losing all three hearts ends the round.',
+      balloon: 'Pop 16 of 20 balloons to win. Tap them before they drift past the bottom line. Miss three and the round ends.',
+      bridge: 'Lay all eight planks, then get three pals across to win. The rival knocks a plank out now and then. Run out of time and the round ends.',
+      gatekeeper: 'Clear 14 gates to win. Tap the gate whose element beats the incoming pal. A wrong gate costs a heart, and losing all three hearts ends the round.',
+      endless: 'Hold your core for 1:30 to win. Tap the lanes to send pals and use your power when it is ready. The rival gets faster every 18 seconds, and losing your core ends the run.'
+    };
+    return objectives[mode] || objectives.lanes;
   }
 
   function pauseGame() {
@@ -1092,6 +1431,7 @@
       '<p class="pause-objective">' + esc(modeObjective(match.mode)) + '</p>' +
       '<div class="pause-actions"><button class="big-btn" data-action="resume">KEEP BOUNCING</button>' +
       '<button class="soft-btn" data-action="show-how">HOW TO PLAY</button>' +
+      '<button class="soft-btn" data-action="difficulty-toggle">RIVAL: ' + (selectedDifficulty === 'playful' ? 'PLAYFUL 🌱 · SWITCH' : 'BRAVE 🔥 · SWITCH') + '</button>' +
       '<button class="soft-btn" data-action="restart">RESTART MATCH</button>' +
       '<button class="soft-btn" data-action="change-kingdom">CHANGE KINGDOM</button>' +
       '<button class="soft-btn" data-action="main-menu">MAIN MENU</button>' +
@@ -1114,10 +1454,22 @@
     var layer = el('coach-layer');
     if (!layer) return;
     var text = modeObjective(mode);
-    var title = mode === 'tower' ? 'TOWER DEFENCE · 12 SPARK TO START'
-      : mode === 'clash' ? 'TOWER CLASH · PICK NORTH OR SOUTH'
-        : mode === 'maze' ? 'SHIFTING MAZE · FOLLOW THE GOLD'
-          : 'SIMPLE LANES · GATE THEN CORE';
+    if (selectedDifficulty === 'playful') text += ' Playful gives you a little more time and a gentler rival.';
+    var titles = {
+      tower: 'TOWER DEFENCE · YOU START WITH 12 SPARK',
+      clash: 'TOWER CLASH · PICK A RAIL',
+      maze: 'SHIFTING MAZE · FOLLOW THE GOLD',
+      lanes: 'SIMPLE LANES · GATE, THEN CORE',
+      match: 'ELEMENT MATCH · TAP THE WINNER',
+      rescue: 'BUDDY RESCUE · FREE ALL FOUR',
+      tug: 'TUG OF WAR · TAP PULL FAST',
+      boss: 'BOSS PARADE · TAP THE GLOW',
+      balloon: 'BALLOON BOUNCE · POP THEM HIGH',
+      bridge: 'BRIDGE BUILDERS · FILL THE GAPS',
+      gatekeeper: 'GATEKEEPER · PICK THE RIGHT GATE',
+      endless: 'ENDLESS PARADE · HOLD THE LANES'
+    };
+    var title = titles[mode] || titles.lanes;
     layer.innerHTML = '<div class="coach-card">' +
       '<b>' + esc(title) + '</b>' +
       '<span>' + esc(text) + '</span>' +
@@ -1141,11 +1493,19 @@
         return;
       }
       if (action === 'mode') {
-        if (target.dataset.mode === 'lanes' || target.dataset.mode === 'maze' || target.dataset.mode === 'tower' || target.dataset.mode === 'clash') {
-          selectedMode = target.dataset.mode;
+        var modeId = target.dataset.mode;
+        if (modeId === 'lanes' || modeId === 'maze' || modeId === 'tower' || modeId === 'clash' || (LWParty && LWParty.isMode(modeId))) {
+          selectedMode = modeId;
           renderModes();
           Audio.confirm();
         }
+        return;
+      }
+      if (action === 'party-choice') { chooseParty(target.dataset.id); return; }
+      if (action === 'difficulty') { setDifficulty(target.dataset.difficulty); Audio.confirm(); return; }
+      if (action === 'difficulty-toggle') {
+        setDifficulty(selectedDifficulty === 'playful' ? 'brave' : 'playful');
+        if (appPaused) pauseGame();
         return;
       }
       if (action === 'play') { startMatch(); return; }
@@ -1189,6 +1549,15 @@
     canvas.addEventListener('pointerdown', function (e) {
       ensureAudio();
       if (!match || appPaused || eventShowing || resultShowing) return;
+      if (match.party) {
+        var partyHit = arena.partyHitAt(e.clientX, e.clientY);
+        var partyRes = partyHit ? LWParty.tap(match, partyHit) : (match.party.kind === 'tug' ? LWParty.choice(match, 'pull') : null);
+        if (partyRes && partyRes.ok) Audio.confirm();
+        else if (partyRes) Audio.error();
+        renderHud();
+        checkEnd();
+        return;
+      }
       if (match.mode === 'tower') {
         var padIndex = arena.towerPadAt(e.clientX, e.clientY);
         if (padIndex === null) return;
@@ -1218,7 +1587,7 @@
     });
 
     canvas.addEventListener('pointermove', function () {
-      canvas.style.cursor = match && match.mode === 'clash' ? 'pointer' : '';
+      canvas.style.cursor = match && (match.mode === 'clash' || match.party) ? 'pointer' : '';
     });
 
     var sound = el('sound-btn');
@@ -1234,6 +1603,19 @@
         return;
       }
       if (appPaused) { if (e.key === 'Escape') resumeGame(); return; }
+      if (match.party) {
+        if (match.party.kind === 'match' && e.key >= '1' && e.key <= '3') {
+          e.preventDefault();
+          chooseParty(match.party.answers[Number(e.key) - 1]);
+        } else if (match.party.kind === 'gatekeeper' && e.key >= '1' && e.key <= '3') {
+          e.preventDefault();
+          chooseParty(Number(e.key) - 1);
+        } else if (e.code === 'Space' || e.key === 'Enter') {
+          e.preventDefault();
+          if (match.party.kind === 'tug') chooseParty('pull');
+        } else if (e.key === 'Escape') pauseGame();
+        return;
+      }
       if (match.mode === 'tower') {
         if (e.key >= '1' && e.key <= '9') {
           e.preventDefault();
@@ -1281,7 +1663,7 @@
       else if (e.key === 'Escape') pauseGame();
     });
 
-    global.addEventListener('resize', function () { arena.resize(); });
+    global.addEventListener('resize', function () { arena.resize(); syncHudHeight(); });
     global.addEventListener('orientationchange', function () {
       arena.resize();
       setTimeout(function () { arena.resize(); }, 250);
@@ -1291,7 +1673,7 @@
     }
     if (global.ResizeObserver) {
       // The HUD grows and wraps on phones; keep the lanes above whatever it occupies.
-      var hudObserver = new ResizeObserver(function () { arena.resize(); });
+      var hudObserver = new ResizeObserver(function () { arena.resize(); syncHudHeight(); });
       Array.prototype.forEach.call(document.querySelectorAll('.top-hud, .bottom-hud'), function (node) {
         hudObserver.observe(node);
       });
@@ -1328,6 +1710,7 @@
       if (match.result && !resultShowing) checkEnd();
     }
     arena.draw(ts / 1000, { lane: selectedLane, type: selectedType });
+    if (ts - lastHudSync > 500) { lastHudSync = ts; syncHudHeight(); }
     hudClock += dt;
     if (match && hudClock > 0.1) {
       hudClock = 0;
@@ -1342,9 +1725,11 @@
     arena = new ZAC.LWArena(el('arena'));
     renderBuddies();
     renderModes();
+    renderDifficulty();
     renderLanes();
     setSoundButton();
     bind();
+    syncHudHeight();
     requestAnimationFrame(loop);
   };
 
@@ -1367,7 +1752,9 @@
   };
   App.setElement = function (id) { if (LW.ELEMENTS[id]) { selectedElement = id; renderBuddies(); } };
   App.getArena = function () { return arena; };
-  App.setMode = function (mode) { if (mode === 'lanes' || mode === 'maze' || mode === 'tower' || mode === 'clash') { selectedMode = mode; renderModes(); } };
+  App.setMode = function (mode) { if (mode === 'lanes' || mode === 'maze' || mode === 'tower' || mode === 'clash' || (LWParty && LWParty.isMode(mode))) { selectedMode = mode; renderModes(); } };
+  App.setDifficulty = setDifficulty;
+  App.getDifficulty = function () { return selectedDifficulty; };
   App.getMode = function () { return selectedMode; };
   App.toggleSound = toggleSound;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
