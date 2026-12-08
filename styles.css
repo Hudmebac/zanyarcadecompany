@@ -851,6 +851,26 @@ html:has(#nl-badge-frame) .bottom-hud { padding-bottom: calc(12px + 54px); }
   font-size: 9.5px;
   color: #665a42;
 }
+@media (max-width: 820px) {
+  #game-ui.party-mode .top-hud {
+    grid-template-columns: minmax(0, 1fr) 40px;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 10px 18px;
+  }
+  #game-ui.party-mode .fort-card { display: none; }
+  #game-ui.party-mode .match-center {
+    width: 100%;
+    min-width: 0;
+    gap: 2px;
+  }
+  #game-ui.party-mode .matchup-chip { max-width: 100%; }
+  #game-ui.party-mode .match-chips {
+    width: 100%;
+    gap: 3px 4px;
+    justify-content: center;
+  }
+  #game-ui.party-mode .match-time { font-size: 12px; padding: 3px 8px; }
+}
 .party-actions {
   display: flex;
   gap: 6px;

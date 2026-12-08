@@ -320,6 +320,8 @@ function browserTest() {
       out.partyButtons = document.querySelectorAll('.party-choice').length;
       out.partyGoal = /CLEAR 14 ROUNDS/.test(document.getElementById('objective-chip').textContent || '');
       const rightParty = document.querySelector('.party-choice[data-id="' + (partyGame && partyGame.party.correct) + '"]');
+      out.partyCounterBeats = !!(partyGame && ZAC.LW.ELEMENT_BEATS[partyGame.party.correct] === partyGame.party.prompt);
+      out.partyButtonBeats = !!(rightParty && /BEATS/.test(rightParty.textContent));
       if (rightParty) rightParty.click();
       await sleep(220);
       out.partyScore = !!(partyGame && partyGame.party.score > 0);
@@ -348,7 +350,7 @@ function browserTest() {
         out.clashMode && out.clashRoutes === 2 && out.clashTowerCount === 7 &&
         /TOWER CLASH/.test(out.clashChip) && out.clashNext && out.clashRecommended && out.clashSpawn && out.clashUnitsDrawable && out.clashPixels && out.clashCanvasHub && out.clashCanvasSend && out.clashMoves && out.clashCapture && out.clashInstant &&
         out.clashChoices && out.clashRouteDone && out.clashForward && out.clashNextClick && out.clashKeepStep && out.clashKeepSend &&
-        out.partyMode && out.partyButtons === 3 && out.partyGoal && out.partyScore);
+        out.partyMode && out.partyButtons === 3 && out.partyGoal && out.partyCounterBeats && out.partyButtonBeats && out.partyScore);
       if (!out.ok) out.reason = 'One or more browser assertions failed.';
       return out;
     } catch (e) {

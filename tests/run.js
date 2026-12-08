@@ -926,8 +926,11 @@ test('all eight party modes create, tick and report a clear goal', () => {
 test('element match rewards the counter-element and clears its rounds', () => {
   const state = LW.createMatch({ mode: 'match', player: 'fire', seed: 5 });
   let guard = 0;
+  const timers = [];
   while (!state.result && guard < 80) {
     if (state.party.nextIn > 0) { step(state, 0.7); guard++; continue; }
+    timers.push(state.party.timerMax);
+    assert.strictEqual(LW.ELEMENT_BEATS[state.party.correct], state.party.prompt, 'the correct answer must beat the incoming element');
     LWParty.choice(state, state.party.correct);
     step(state, 0.7);
     guard++;
@@ -935,22 +938,36 @@ test('element match rewards the counter-element and clears its rounds', () => {
   assert(state.result, 'element match should finish');
   assert.strictEqual(state.result.winner, 'player');
   assert(state.party.score > 0);
+  assert(timers.length >= 14 && timers[timers.length - 1] < timers[0], 'later rounds should give less time');
+  assert(timers.every((t) => t >= 4), 'match timer should never fall below four seconds');
 });
 
-test('buddy rescue frees all four cages', () => {
+test('buddy rescue frees all five cages', () => {
   const state = LW.createMatch({ mode: 'rescue', player: 'water', seed: 6 });
+  assert.strictEqual(state.party.cages.length, 5, 'rescue should start with five cages');
   state.party.cages.forEach((cage) => {
     while (!cage.freed) LWParty.tap(state, { kind: 'cage', id: cage.id });
   });
-  assert.strictEqual(state.party.freed, 4);
+  assert.strictEqual(state.party.freed, 5);
   assert(state.result && state.result.winner === 'player');
 });
 
-test('tug of war can be pulled all the way home', () => {
+test('tug of war rewards the biggest element', () => {
   const state = LW.createMatch({ mode: 'tug', difficulty: 'brave', player: 'earth', seed: 7 });
+  assert.strictEqual(state.party.pullers.length, 3, 'tug should show three pullers');
+  const tiny = state.party.pullers.reduce((a, b) => (a.size < b.size ? a : b));
+  const big = state.party.pullers.reduce((a, b) => (a.size > b.size ? a : b));
+  const before = state.party.position;
+  LWParty.choice(state, tiny.id);
+  const tinyGain = state.party.position - before;
+  state.party.pullCd = 0;
+  const middle = state.party.position;
+  LWParty.choice(state, big.id);
+  assert(state.party.position - middle > tinyGain, 'the biggest element should pull harder');
   let guard = 0;
   while (!state.result && guard < 600) {
-    LWParty.choice(state, 'pull');
+    const largest = state.party.pullers.reduce((a, b) => (a.size > b.size ? a : b));
+    LWParty.choice(state, largest.id);
     LW.update(state, 0.2);
     guard++;
   }
@@ -982,26 +999,63 @@ test('balloon bounce can pop the whole parade', () => {
   assert.strictEqual(state.party.popped, state.party.total);
 });
 
-test('bridge builders completes the bridge and crosses three pals', () => {
-  const state = LW.createMatch({ mode: 'bridge', player: 'dark', seed: 10 });
-  for (let i = 0; i < 8; i++) LWParty.tap(state, { kind: 'plank', id: i });
-  assert(state.party.crossing, 'eight planks should start the crossing');
-  step(state, 7);
-  assert(state.result && state.result.winner === 'player');
-  assert.strictEqual(state.party.crossed, 3);
+test('balloon bounce counts birds as wasted taps and resets the combo', () => {
+  const state = LW.createMatch({ mode: 'balloon', player: 'light', seed: 31 });
+  state.party.balloons.push({ id: 901, kind: 'balloon', x: 0.4, y: 0.4, speed: 0, sway: 0, element: 'fire', type: 'pip' });
+  state.party.balloons.push({ id: 902, kind: 'decoy', x: 0.6, y: 0.4, speed: 0, sway: 0, element: 'air', type: 'pip' });
+  LWParty.tap(state, { kind: 'balloon', id: 901 });
+  assert.strictEqual(state.party.combo, 1, 'a balloon should start the combo');
+  LWParty.tap(state, { kind: 'decoy', id: 902 });
+  assert.strictEqual(state.party.combo, 0, 'a bird tap should reset the combo');
+  assert.strictEqual(state.party.decoysTapped, 1);
+  assert.strictEqual(state.party.popped, 1, 'a bird must not count as a popped balloon');
 });
 
-test('gatekeeper opens the gate whose element beats the rival', () => {
+test('bridge builders fills random gaps and repairs them during the crossing', () => {
+  const state = LW.createMatch({ mode: 'bridge', player: 'dark', seed: 10 });
+  assert(state.party.slots >= 7 && state.party.slots <= 10, 'bridge should have 7 to 10 gaps');
+  for (let i = 0; i < state.party.slots; i++) LWParty.tap(state, { kind: 'plank', id: i });
+  assert(state.party.crossing, 'all planks should start the crossing');
+  let guard = 0;
+  while (!state.result && guard < 400) {
+    state.party.planks.forEach((built, i) => {
+      if (!built) LWParty.tap(state, { kind: 'plank', id: i });
+    });
+    step(state, 0.2);
+    guard++;
+  }
+  assert(state.result && state.result.winner === 'player');
+  assert.strictEqual(state.party.crossed, 3);
+  assert(state.party.knocks > 0, 'the rival should knock planks loose');
+});
+
+test('gatekeeper opens the counter element and rewards a chain', () => {
   const state = LW.createMatch({ mode: 'gatekeeper', player: 'earth', seed: 11 });
   let guard = 0;
+  let sawBonus = false;
   while (!state.result && guard < 80) {
     if (state.party.nextIn > 0) { step(state, 0.8); guard++; continue; }
+    if (state.party.round > 3 && state.party.timer > state.party.timerMax + 0.5) sawBonus = true;
+    assert.strictEqual(LW.ELEMENT_BEATS[state.party.correct], state.party.prompt, 'the right gate must beat the incoming element');
     const right = state.party.gates.filter((gate) => gate.lock === state.party.correct)[0];
     LWParty.choice(state, right.id);
     step(state, 0.8);
     guard++;
   }
   assert(state.result && state.result.winner === 'player');
+  assert(state.party.bestStreak >= 3, 'the winning run should build a gate chain');
+  assert(sawBonus, 'three correct gates should add time to the next gate');
+});
+
+test('gatekeeper marks the wrong gate and reveals the right one', () => {
+  const state = LW.createMatch({ mode: 'gatekeeper', player: 'fire', seed: 41 });
+  const wrong = state.party.gates.filter((gate) => gate.lock !== state.party.correct)[0];
+  const right = state.party.gates.filter((gate) => gate.lock === state.party.correct)[0];
+  LWParty.choice(state, wrong.id);
+  assert.strictEqual(state.party.hitRight, false);
+  assert.strictEqual(state.party.hitGate, wrong.id);
+  assert.strictEqual(state.party.revealGate, right.id);
+  assert(state.party.hitFlash > 0, 'the wrong gate should flash');
 });
 
 test('every party mode has a real loss condition', () => {
@@ -1031,7 +1085,7 @@ test('every party mode has a real loss condition', () => {
 
   const balloon = base('balloon');
   balloon.base.player = 1;
-  balloon.party.balloons.push({ id: 999, x: 0.5, y: 1.07, speed: 0, sway: 0, element: 'water', type: 'pip' });
+  balloon.party.balloons.push({ id: 999, kind: 'balloon', x: 0.5, y: 1.07, speed: 0, sway: 0, element: 'water', type: 'pip' });
   LW.update(balloon, 0.05);
   assert(balloon.result && balloon.result.winner === 'enemy', 'a missed balloon can end Balloon Bounce');
 

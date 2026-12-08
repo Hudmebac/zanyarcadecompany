@@ -124,13 +124,13 @@
         maze: 'Shifting Maze · A wiggly labyrinth that changes every 12–15s. Follow the gold dots to the rival gate.',
         tower: 'Tower Defence · Build towers on 12 pads, then pop 8 waves of siege pals. Kills give spark for more towers.',
         clash: 'Tower Clash · Pick NORTH or SOUTH. Break towers to take them, then break the rival keep.',
-        match: 'Element Match · Clear 14 rounds by tapping the element that beats the rival. Three hearts.',
-        rescue: 'Buddy Rescue · Free four buddies. Break the cages and bonk guards before they reach home.',
-        tug: 'Tug of War · Drag the knot home before the rival does. Fall behind and you lose.',
+        match: 'Element Match · Clear 14 rounds. Tap the element that beats the rival. The timer gets shorter each round.',
+        rescue: 'Buddy Rescue · Free five locked-up buddies. Tap each cage until its locks break and bonk guards before they reach home.',
+        tug: 'Tug of War · Tap the biggest element for the biggest pull. The pals swap sizes, so find the big one again.',
         boss: 'Boss Parade · Empty the boss HP. Tap the glowing ring before it stomps your hearts away.',
-        balloon: 'Balloon Bounce · Pop 16 of 20 balloons. Miss three and the round ends.',
-        bridge: 'Bridge Builders · Lay all eight planks, then get three pals across before time runs out.',
-        gatekeeper: 'Gatekeeper · Clear 14 gates by tapping the element that beats each incoming pal.',
+        balloon: 'Balloon Bounce · Pop 16 of 20 balloons. Avoid the birds, build a combo and keep up as the speed rises.',
+        bridge: 'Bridge Builders · Fill 7 to 10 random gaps. The rival knocks planks loose, even while your pals cross.',
+        gatekeeper: 'Gatekeeper · Beat 14 gates. Tap the element that beats each incoming pal. Three in a row adds time.',
         endless: 'Endless Parade · Hold three lanes for 1:30 while the rival keeps speeding up.'
       };
       blurb.textContent = blurbs[selectedMode] || blurbs.lanes;
@@ -1397,9 +1397,9 @@
       '<div><span>3</span><b>Break gate, pop core</b><p>In lanes and maze, send pals from your entrance to crack the gatehouse, then smash the core. Tap a platform (or the maze) to send your selected pal. A PUSH badge marks the lane with the weakest rival gate.</p></div>' +
       '<div><span>4</span><b>Build, then hold</b><p>In Tower Defence you start with <b>12 spark</b> and every kill pays back more as your streak grows (up to ×1.6) — a leak resets it. Spires are rapid, Bastions splash, Coils chain. Tap a built tower to choose <b>Laser, Slow, AOE or Troops</b>, or press <b>LEVEL ▲</b>; <b>SELL</b> refunds 60%. Range rings and path-tile counts show what a pad really covers.</p></div>' +
       '<div><span>5</span><b>Pick a rail</b><p>Tower Clash gives both sides a choice: <b>NORTH</b> or <b>SOUTH</b>. Tap a rail and your pals walk it, break its next tower, and take it. Both rails meet at the <b>Master</b>; hold it to open the rival keep. Your rival chooses a rail too.</p></div>' +
-      '<div><span>6</span><b>Try a party game</b><p>Eight tap games sit below the battlefields: match elements, free four buddies, pull a rope, bonk a boss, pop balloons, build an eight-plank bridge, pick the right gate or hold the Endless Parade for 1:30.</p></div>' +
+      '<div><span>6</span><b>Try a party game</b><p>Eight tap games sit below the battlefields: beat the quiz timer, free five locked-up buddies, pull with the biggest element, bonk a boss, pop balloons while avoiding birds, repair a random bridge, beat 14 gates or hold the Endless Parade for 1:30.</p></div>' +
       '</div>' +
-      '<div class="how-tips"><span>🔥 Every elemental pal has its element\'s body: flame, droplet, mossy rock, cloud, star or crescent moon. Pip, Chonk and Zap change the size and role.</span><span>🏰 Your chosen element sets your home kingdom and its spawn gate; the rival brings their own landscape.</span><span>⚔ Elements matter: STRONG attacks deal +30%, WEAK attacks deal −22%, and each element has its own guard.</span><span>🌀 In the maze, tap anywhere on the labyrinth to send your selected pal. Gold dots trace your live route; the board pulses 3 seconds before the walls move, and the route redraws itself.</span><span>🏰 Tower Defence: 12 spark to open, then kills pay spark and build a bounty streak (up to ×1.6). Tap a built tower to pick an upgrade — Laser (range, armour-piercing), Slow (chill), AOE (wide splash) or Troops (a Hearth Guard on the route) — or press LEVEL. SELL refunds 60%. Dashed rings show range; the hint counts the path tiles a pad covers.</span><span>⚔ Tower Clash: both sides pick NORTH or SOUTH. Tap a rail, break its next tower, and it becomes yours. Both rails meet at the Master; take it to open the keep. First keep to zero loses.</span><span>💥 The Final Bounce begins at 2:45 in lanes and maze and exposes both cores.</span><span>☰ The top-right menu has pause, restart, change kingdom and main menu — you never have to start a match to leave one.</span><span>🌱 Playful rivals give you extra spark and send their pals more slowly. Switch between Playful and Brave in the ☰ menu whenever you like.</span><span>🎯 Party games: Element Match clears 14 rounds, Buddy Rescue frees four cages, Tug of War is a rope sprint, Boss Parade has one glowing weak spot, Balloon Bounce asks for 16 pops, Bridge Builders is an eight-plank puzzle, Gatekeeper clears 14 gates, and Endless Parade is a 1:30 survival run. Every party game has a clear win and a clear way to lose.</span></div>' +
+      '<div class="how-tips"><span>🔥 Every elemental pal has its element\'s body: flame, droplet, mossy rock, cloud, star or crescent moon. Pip, Chonk and Zap change the size and role.</span><span>🏰 Your chosen element sets your home kingdom and its spawn gate; the rival brings their own landscape.</span><span>⚔ Elements matter: STRONG attacks deal +30%, WEAK attacks deal −22%, and each element has its own guard.</span><span>🌀 In the maze, tap anywhere on the labyrinth to send your selected pal. Gold dots trace your live route; the board pulses 3 seconds before the walls move, and the route redraws itself.</span><span>🏰 Tower Defence: 12 spark to open, then kills pay spark and build a bounty streak (up to ×1.6). Tap a built tower to pick an upgrade — Laser (range, armour-piercing), Slow (chill), AOE (wide splash) or Troops (a Hearth Guard on the route) — or press LEVEL. SELL refunds 60%. Dashed rings show range; the hint counts the path tiles a pad covers.</span><span>⚔ Tower Clash: both sides pick NORTH or SOUTH. Tap a rail, break its next tower, and it becomes yours. Both rails meet at the Master; take it to open the keep. First keep to zero loses.</span><span>💥 The Final Bounce begins at 2:45 in lanes and maze and exposes both cores.</span><span>☰ The top-right menu has pause, restart, change kingdom and main menu — you never have to start a match to leave one.</span><span>🌱 Playful rivals give you extra spark and send their pals more slowly. Switch between Playful and Brave in the ☰ menu whenever you like.</span><span>🎯 Party games: Element Match clears 14 rounds while the timer shrinks, Buddy Rescue frees five locked-up pals, Tug of War rewards the biggest element, Boss Parade has one glowing weak spot, Balloon Bounce asks for 16 pops and no bird taps, Bridge Builders repairs 7 to 10 random gaps, Gatekeeper clears 14 gates with a chain bonus, and Endless Parade is a 1:30 survival run. Every party game has a clear win and a clear way to lose.</span></div>' +
       '<button class="big-btn wide" data-action="close-modal">GOT IT!</button></div>';
     layer.classList.remove('hidden');
   }
@@ -1410,13 +1410,13 @@
       maze: 'Tap the maze to send pals. Follow the gold dots. The walls move every few seconds — just follow the new gold route.',
       tower: 'Step 1: tap a glowing pad to build a tower. Step 2: press START WAVE. Step 3: pop the siege pals before they reach your core. Kills give spark for more towers.',
       clash: 'Step 1: tap NORTH or SOUTH. Step 2: break the next tower to take it. Step 3: take the Master Tower, then break the rival keep.',
-      match: 'Clear 14 rounds to win. Tap the element that beats the rival. Fire beats Earth, Earth beats Air, Air beats Water, Water beats Light, Light beats Dark, Dark beats Fire. Lose all three hearts and the round ends.',
-      rescue: 'Free all four buddies to win. Tap each cage to break its locks, and tap a guard before it reaches home. Lose all your hearts and the rescue ends.',
-      tug: 'Tap PULL fast. Drag the knot to your side to win. If the rival drags it to their side, or you are behind when the timer ends, you lose.',
+      match: 'Clear 14 rounds to win. Each button says what it beats. Tap the element that beats the incoming pal. Every round gives you less time. Lose all three hearts and the round ends.',
+      rescue: 'Free all five locked-up buddies to win. Tap each cage until its locks break, and tap a guard before it reaches home. Lose all your hearts and the rescue ends.',
+      tug: 'Tap the biggest element to pull hardest. The pals swap sizes every few seconds, so find the big one again. Drag the knot to your side to win. If the rival drags it home, or you are behind when time ends, you lose.',
       boss: 'Empty the boss HP to win. Tap the glowing ring as it hops around. Each stomp costs a heart, and losing all three hearts ends the round.',
-      balloon: 'Pop 16 of 20 balloons to win. Tap them before they drift past the bottom line. Miss three and the round ends.',
-      bridge: 'Lay all eight planks, then get three pals across to win. The rival knocks a plank out now and then. Run out of time and the round ends.',
-      gatekeeper: 'Clear 14 gates to win. Tap the gate whose element beats the incoming pal. A wrong gate costs a heart, and losing all three hearts ends the round.',
+      balloon: 'Pop 16 of 20 balloons to win. Birds are not balloons. A bird tap wastes the tap and resets your combo. Every five pops raises your multiplier, and the balloons get faster. Miss three balloons and the round ends.',
+      bridge: 'Fill 7 to 10 random gaps to win. The rival knocks random planks loose, sometimes two at once, even while your pals cross. Tap the gaps again to keep them moving. Run out of time and the round ends.',
+      gatekeeper: 'Beat 14 gates to win. Each button says what it beats. Tap the element that beats the incoming pal. Three right in a row adds +1.5s to the next gate. A wrong gate costs a heart, and losing all three hearts ends the round.',
       endless: 'Hold your core for 1:30 to win. Tap the lanes to send pals and use your power when it is ready. The rival gets faster every 18 seconds, and losing your core ends the run.'
     };
     return objectives[mode] || objectives.lanes;
@@ -1445,8 +1445,10 @@
   }
 
   var coachTimer = null;
+  var coachVisible = false;
   function hideCoach() {
     if (coachTimer) { clearTimeout(coachTimer); coachTimer = null; }
+    coachVisible = false;
     var layer = el('coach-layer');
     if (layer) { layer.classList.add('hidden'); layer.innerHTML = ''; }
   }
@@ -1460,13 +1462,13 @@
       clash: 'TOWER CLASH · PICK A RAIL',
       maze: 'SHIFTING MAZE · FOLLOW THE GOLD',
       lanes: 'SIMPLE LANES · GATE, THEN CORE',
-      match: 'ELEMENT MATCH · TAP THE WINNER',
-      rescue: 'BUDDY RESCUE · FREE ALL FOUR',
-      tug: 'TUG OF WAR · TAP PULL FAST',
+      match: 'ELEMENT MATCH · BEAT THE SHRINKING TIMER',
+      rescue: 'BUDDY RESCUE · FREE FIVE LOCKED-UP PALS',
+      tug: 'TUG OF WAR · TAP THE BIGGEST ELEMENT',
       boss: 'BOSS PARADE · TAP THE GLOW',
-      balloon: 'BALLOON BOUNCE · POP THEM HIGH',
-      bridge: 'BRIDGE BUILDERS · FILL THE GAPS',
-      gatekeeper: 'GATEKEEPER · PICK THE RIGHT GATE',
+      balloon: 'BALLOON BOUNCE · POP BALLOONS, NOT BIRDS',
+      bridge: 'BRIDGE BUILDERS · REPAIR THE RANDOM GAPS',
+      gatekeeper: 'GATEKEEPER · BEAT 14 GATES',
       endless: 'ENDLESS PARADE · HOLD THE LANES'
     };
     var title = titles[mode] || titles.lanes;
@@ -1476,6 +1478,7 @@
       '<div class="coach-actions"><button class="coach-btn" data-action="show-how">HOW TO PLAY</button>' +
       '<button class="coach-btn primary" data-action="dismiss-coach">GOT IT</button></div></div>';
     layer.classList.remove('hidden');
+    coachVisible = true;
     if (coachTimer) clearTimeout(coachTimer);
     coachTimer = setTimeout(hideCoach, 12000);
   }
@@ -1551,7 +1554,7 @@
       if (!match || appPaused || eventShowing || resultShowing) return;
       if (match.party) {
         var partyHit = arena.partyHitAt(e.clientX, e.clientY);
-        var partyRes = partyHit ? LWParty.tap(match, partyHit) : (match.party.kind === 'tug' ? LWParty.choice(match, 'pull') : null);
+        var partyRes = partyHit ? LWParty.tap(match, partyHit) : null;
         if (partyRes && partyRes.ok) Audio.confirm();
         else if (partyRes) Audio.error();
         renderHud();
@@ -1607,12 +1610,12 @@
         if (match.party.kind === 'match' && e.key >= '1' && e.key <= '3') {
           e.preventDefault();
           chooseParty(match.party.answers[Number(e.key) - 1]);
+        } else if (match.party.kind === 'tug' && e.key >= '1' && e.key <= '3') {
+          e.preventDefault();
+          chooseParty(Number(e.key) - 1);
         } else if (match.party.kind === 'gatekeeper' && e.key >= '1' && e.key <= '3') {
           e.preventDefault();
           chooseParty(Number(e.key) - 1);
-        } else if (e.code === 'Space' || e.key === 'Enter') {
-          e.preventDefault();
-          if (match.party.kind === 'tug') chooseParty('pull');
         } else if (e.key === 'Escape') pauseGame();
         return;
       }
@@ -1704,7 +1707,7 @@
   function loop(ts) {
     var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0.016;
     lastFrame = ts;
-    if (match && !appPaused && !eventShowing && !resultShowing && !match.result) {
+    if (match && !appPaused && !eventShowing && !resultShowing && !match.result && !(match.party && coachVisible)) {
       LW.update(match, dt);
       if (match.eventOffer && !eventShowing) showEvent();
       if (match.result && !resultShowing) checkEnd();
