@@ -636,7 +636,8 @@ html:has(#nl-badge-frame) .bottom-hud { padding-bottom: calc(12px + 54px); }
 .lane-btn.enemy-breached.selected { box-shadow: 0 3px 0 #c7932e, 0 0 0 2px #fff3a2 inset; }
 
 .feed { top: 118px; }
-.hint-bar { bottom: 112px; }
+/* Clear of the bottom HUD: the key-hint line used to sit behind its top edge. */
+.hint-bar { bottom: 128px; }
 .toasts { bottom: 142px; }
 
 @keyframes readyPop { 0% { transform: scale(1); } 45% { transform: scale(1.025); } 100% { transform: scale(1); } }

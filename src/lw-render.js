@@ -13,6 +13,11 @@
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
   function easeOut(t) { return 1 - Math.pow(1 - clamp(t, 0, 1), 3); }
 
+  // Every pal reads against its own kingdom's colours: same-shape blobs in
+  // matching oranges, greens or blues used to blur into the platforms, so the
+  // body gets a deep near-black ink line a child can follow across the screen.
+  var OUTLINE = '#241C38';
+
   function Arena(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
@@ -1133,7 +1138,7 @@
       var u = units[i];
       var pos = LW.towerUnitPosition ? LW.towerUnitPosition(u) : { x: u.pathIndex || 0, y: 0 };
       var p = this.towerPoint(pos.x, pos.y);
-      var s = Math.max(9, m.cell * 0.27);
+      var s = Math.max(10, m.cell * 0.29);
       if (u.type === 'chonk') s *= 1.3;
       if (u.type === 'zap') s *= 0.92;
       if (u.boss) s *= 1.35;
@@ -1570,7 +1575,7 @@
       var hop = Math.sin(this.time * (u.shape === 'zap' ? 9 : 7) + u.id) * (moving ? 3 : 1.2);
       var breathe = 1 + Math.sin(this.time * 5 + u.id) * 0.025;
       var spawn = u.age < 0.34 ? 0.45 + easeOut(u.age / 0.34) * 0.55 : 1;
-      var s = Math.max(7, Math.min(25, m.cell * 0.4));
+      var s = Math.max(8, Math.min(27, m.cell * 0.43));
       if (u.type === 'chonk') s *= 1.28;
       if (u.type === 'zap') s *= 0.9;
       s *= spawn * breathe;
@@ -2001,7 +2006,7 @@
       var hop = Math.sin(this.time * (u.shape === 'zap' ? 9 : 7) + u.id) * (moving ? 4 : 1.5);
       var breathe = 1 + Math.sin(this.time * 5 + u.id) * 0.025;
       var spawn = u.age < 0.34 ? 0.45 + easeOut(u.age / 0.34) * 0.55 : 1;
-      var s = Math.max(15, Math.min(28, Math.min(this.w, this.h) * 0.031));
+      var s = Math.max(17, Math.min(31, Math.min(this.w, this.h) * 0.034));
       if (u.type === 'chonk') s *= 1.32;
       if (u.type === 'zap') s *= 0.9;
       s *= spawn * breathe;
@@ -2037,9 +2042,9 @@
 
   Arena.prototype.drawBlobBody = function (s, type, el, hit, stunned) {
     var ctx = this.ctx;
-    // Shadow and glow.
+    // Shadow and glow. The glow stays soft so the ink line does the work.
     var glow = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.6);
-    glow.addColorStop(0, rgba(el.light, 0.28));
+    glow.addColorStop(0, rgba(el.light, 0.18));
     glow.addColorStop(1, rgba(el.light, 0));
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(0, 0, s * 1.6, 0, Math.PI * 2); ctx.fill();
@@ -2049,8 +2054,9 @@
     body.addColorStop(0.58, el.color);
     body.addColorStop(1, el.dark);
     ctx.fillStyle = body;
-    ctx.strokeStyle = el.dark;
-    ctx.lineWidth = Math.max(1.5, s * 0.09);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = Math.max(2, s * 0.13);
+    ctx.lineJoin = 'round';
 
     var silhouette = el.silhouette || 'flame';
     if (silhouette === 'flame') {

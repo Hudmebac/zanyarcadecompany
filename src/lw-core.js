@@ -14,8 +14,11 @@
     light: 'dark',
     dark: 'fire'
   };
-  var CORE_MAX = 360;
-  var GATE_MAX = 120;
+  var CORE_MAX = 900;
+  var GATE_MAX = 240;
+  // Tower defence keeps its own shorter siege core: its eight waves are already
+  // tuned around a 360-point bastion.
+  var TOWER_CORE_MAX = 360;
   var SPAWN_MAX = 1.35;
   var FINAL_BOUNCE_AT = 165;
   var GATE_X = { player: 0.155, enemy: 0.845 };
@@ -421,12 +424,12 @@
       gates: { player: createGates(1), enemy: createGates(1) },
       gateMax: GATE_MAX, coreMax: CORE_MAX,
       energy: 6, aiEnergy: 5, maxEnergy: 10,
-      playerRate: 0.7, aiRate: 0.56,
+      playerRate: 0.7, aiRate: 0.42,
       units: [], effects: [], feed: [], feedId: 1,
       laneCount: 1, laneNames: ['Maze Gate'], lanes: [0],
       elapsed: 0, time: 0, paused: false, eventOffer: null, result: null,
       spawnCd: 0, spawnMax: SPAWN_MAX,
-      aiTimer: 2.1, wildTimer: 30 + rng.range(0, 8), eventTimer: 26 + rng.range(0, 5),
+      aiTimer: 2.8, wildTimer: 30 + rng.range(0, 8), eventTimer: 26 + rng.range(0, 5),
       eliteTimer: 24 + rng.range(0, 6),
       finalBounceAt: FINAL_BOUNCE_AT, finalBounce: false,
       abilityCd: 0, abilityMax: ELEMENTS[playerElement].ability.cooldown,
@@ -513,9 +516,9 @@
     var state = {
       mode: 'tower', seed: seed, rng: rng, playerElement: playerElement, enemyElement: enemyElement,
       kingdoms: { player: playerKingdom, enemy: enemyKingdom },
-      base: { player: CORE_MAX, enemy: CORE_MAX }, baseMax: { player: CORE_MAX, enemy: CORE_MAX },
+      base: { player: TOWER_CORE_MAX, enemy: TOWER_CORE_MAX }, baseMax: { player: TOWER_CORE_MAX, enemy: TOWER_CORE_MAX },
       gates: { player: createGates(pads.length), enemy: createGates(pads.length) },
-      gateMax: GATE_MAX, coreMax: CORE_MAX,
+      gateMax: GATE_MAX, coreMax: TOWER_CORE_MAX,
       energy: 14, aiEnergy: 0, maxEnergy: 16,
       playerRate: 0.18, aiRate: 0,
       units: [], effects: [], feed: [], feedId: 1,
@@ -1834,12 +1837,12 @@
       gates: { player: createGates(laneCount), enemy: createGates(laneCount) },
       gateMax: GATE_MAX, coreMax: CORE_MAX,
       energy: 6, aiEnergy: 5, maxEnergy: 10,
-      playerRate: 0.7, aiRate: 0.56,
+      playerRate: 0.7, aiRate: 0.42,
       units: [], effects: [], feed: [], feedId: 1,
       laneCount: laneCount, laneNames: laneNames, lanes: lanes,
       elapsed: 0, time: 0, paused: false, eventOffer: null, result: null,
       spawnCd: 0, spawnMax: SPAWN_MAX,
-      aiTimer: 1.9, wildTimer: 30 + rng.range(0, 8), eventTimer: 26 + rng.range(0, 5),
+      aiTimer: 2.8, wildTimer: 30 + rng.range(0, 8), eventTimer: 26 + rng.range(0, 5),
       finalBounceAt: FINAL_BOUNCE_AT, finalBounce: false,
       abilityCd: 0, abilityMax: ELEMENTS[playerElement].ability.cooldown,
       buffs: {
@@ -2700,7 +2703,7 @@
     if (state.aiTimer <= 0) {
       var type = chooseAiType(state);
       var ai = spawnFor(state, 'enemy', 0, type, {});
-      state.aiTimer = ai.ok ? (2.3 + state.rng.range(0, 1.4)) : 0.5;
+      state.aiTimer = ai.ok ? (3.2 + state.rng.range(0, 1.3)) : 0.7;
     }
     state.eliteTimer -= dt;
     if (state.eliteTimer <= 0) {
@@ -2766,7 +2769,7 @@
       var type = chooseAiType(state);
       var lane = chooseAiLane(state);
       var ai = spawnFor(state, 'enemy', lane, type, {});
-      state.aiTimer = ai.ok ? (2.3 + state.rng.range(0, 1.4)) : 0.5;
+      state.aiTimer = ai.ok ? (3.2 + state.rng.range(0, 1.3)) : 0.7;
     }
 
     state.wildTimer -= dt;
@@ -2798,6 +2801,7 @@
   LW.EVENTS = EVENTS;
   LW.LANES = LANES;
   LW.CORE_MAX = CORE_MAX;
+  LW.TOWER_CORE_MAX = TOWER_CORE_MAX;
   LW.GATE_MAX = GATE_MAX;
   LW.SPAWN_MAX = SPAWN_MAX;
   LW.FINAL_BOUNCE_AT = FINAL_BOUNCE_AT;
